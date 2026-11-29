@@ -32,7 +32,7 @@ def main():
         javac=args.jdk/"bin/javac.exe"
         java=args.jdk/"bin/java.exe"
         java_suites=["GraphicsStartupSmoke","LaunchRecoveryTest","CornerControlsSmoke","FightBroadcastSmoke","RingsidePromptSmoke","CutmanStrokeSmoke",
-               "HakuSaveSmoke","ProfileSavesSmoke","DisplayCadenceSmoke","MenuStripSmoke","ControllerInputSmoke","FightEventsSmoke","CommandPipeSmoke","SessionSleepSmoke","ReleaseVersionSmoke","ReleaseAssetSmoke","DiscTraxSmoke","AchievementsSmoke","CalloutRumbleSmoke","BetweenRoundsSmoke","DiagnosticTailSmoke","LoadingCardSmoke","FightRecordSmoke","PlayNowPickSmoke","DeviceMatchSmoke","VenueCaptionSmoke","VulkanSupportSmoke"]
+               "HakuSaveSmoke","ProfileSavesSmoke","DisplayCadenceSmoke","MenuStripSmoke","ControllerInputSmoke","FightEventsSmoke","CommandPipeSmoke","SessionSleepSmoke","ReleaseVersionSmoke","ReleaseAssetSmoke","DiscTraxSmoke","AchievementsSmoke","CalloutRumbleSmoke","BetweenRoundsSmoke","DiagnosticTailSmoke","LoadingCardSmoke","FightRecordSmoke","PlayNowPickSmoke","DeviceMatchSmoke","VenueCaptionSmoke","VulkanSupportSmoke","BuildProgressSmoke","LangSmoke","BreadcrumbSmoke"]
         paths=[TESTS/(name+".java") for name in java_suites+["LinkSmoke","DiscInstallSmoke","SevenZipSmoke","RetailMenuStartupSmoke","CareerMenuSmoke"]]
         vendored=sorted((ROOT/"android/src/org/tukaani").rglob("*.java"))
         run([javac,"--release","8","-encoding","UTF-8","-cp",args.android_jar,"-d",out,*JAVA.glob("*.java"),*vendored,*paths])

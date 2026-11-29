@@ -83,6 +83,10 @@ final class ReportDetails {
             pads.append(String.format(Locale.ROOT,"%04x:%04x",in.getVendorId()&0xffff,in.getProductId()&0xffff));
         }
         d.put("controllers",pads.length()==0?"none":pads.toString());
+        // Which language the launcher and the game were in, to tell a language-specific crash from a general one.
+        android.content.SharedPreferences setup=activity.getSharedPreferences("fight-setup",android.content.Context.MODE_PRIVATE);
+        d.put("launcher_language",Lang.launcher(setup));
+        d.put("game_language",Lang.game(setup,"00000004".equals(facts.values.getProperty("region"))));
         JSONObject f=new JSONObject(failure);
         String kitAsset=DiscRegion.palBundled(activity) && "00000004".equals(facts.values.getProperty("region"))
                 ?DiscRegion.PAL_KIT:DiscRegion.US_KIT;

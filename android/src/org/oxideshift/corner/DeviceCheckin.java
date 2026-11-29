@@ -60,14 +60,21 @@ final class DeviceCheckin {
         return id;
     }
 
-    static JSONObject body(String id,String version,int versionCode,int android,String device,int displays,boolean playing)
+    static JSONObject body(String id,String version,int versionCode,int android,String device,int displays,boolean playing,String language)
             throws org.json.JSONException{
         return new JSONObject().put("id",id).put("version",version).put("version_code",versionCode).put("android",android)
-                .put("device",device).put("displays",displays).put("playing",playing);
+                .put("device",device).put("displays",displays).put("playing",playing).put("language",language);
+    }
+
+    /** An Android emulator is a development run, never a player; each fresh one would count as a new install. */
+    static boolean emulator(){
+        String hardware=String.valueOf(Build.HARDWARE),product=String.valueOf(Build.PRODUCT),print=String.valueOf(Build.FINGERPRINT);
+        return hardware.contains("ranchu") || hardware.contains("goldfish") || product.startsWith("sdk_")
+            || product.contains("emulator") || print.startsWith("generic") || print.contains("/sdk_gphone");
     }
 
     private void send(){
-        if(!enabled(settings) || sending || version.isEmpty() || versionCode<=0)return;
+        if(!enabled(settings) || sending || version.isEmpty() || versionCode<=0 || emulator())return;
         final boolean inGame=playing.getAsBoolean();
         sending=true;
         new Thread(()->{
@@ -76,7 +83,7 @@ final class DeviceCheckin {
                 android.hardware.display.DisplayManager manager=app.getSystemService(android.hardware.display.DisplayManager.class);
                 if(manager!=null)displays=Math.max(1,Math.min(16,manager.getDisplays().length));
                 String device=DeviceMatch.detect(app).name().toLowerCase(java.util.Locale.ROOT);
-                byte[] bytes=body(installId(),version,versionCode,Build.VERSION.SDK_INT,device,displays,inGame)
+                byte[] bytes=body(installId(),version,versionCode,Build.VERSION.SDK_INT,device,displays,inGame,Lang.launcher(settings))
                         .toString().getBytes(StandardCharsets.UTF_8);
                 HttpURLConnection conn=CrashReports.openInbox(app,"v1/checkin");
                 try{

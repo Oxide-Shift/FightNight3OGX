@@ -26,6 +26,8 @@ MILESTONES = {"launch", "linked", "kernel", "guest", "frame", "intro", "menu", "
 # Anonymous player count (DeviceCheckin.java): a random install ID, never an IP address or device identifier.
 CHECKIN_FIELDS = {"id", "version", "version_code", "android", "device", "displays", "playing"}
 DEVICE_TYPES = {"thor", "duo", "rp6", "odin", "phone", "tablet"}
+# Launcher language (Alpha 84.2+): optional, so earlier apps keep checking in. Only the two the launcher speaks.
+LANGUAGES = {"en", "fr"}
 CHECKIN_KEEP_DAYS = 180
 CHECKIN_MAX_DEVICES = 500000
 NOW_SECONDS = 15*60  # the app checks in every 10 minutes while open
@@ -47,7 +49,8 @@ def validate_details(details, importing, report, extended=False, v4=False):
     device = dict.fromkeys(("manufacturer","model","android_release","hardware","preferred_abi","soc_vendor","soc_model"), label)
     device.update(cpu_cores=(1,65536), total_ram_mib=uint, available_ram_mib=uint, free_storage_mib=size,
                   low_memory=bool, power_save=bool, thermal_status=(0,6), display_width=(1,65536),
-                  display_height=(1,65536), display_millihz=(1,10000000), vulkan_api_version=uint)
+                  display_height=(1,65536), display_millihz=(1,10000000), vulkan_api_version=uint,
+                  launcher_language=LANGUAGES, game_language=LANGUAGES)
     if extended:
         device.update(host_page_bytes=(1024,65536), presentation_displays=(0,255))
     if v4:
@@ -80,6 +83,9 @@ def validate_details(details, importing, report, extended=False, v4=False):
                                log_tail=log_tail_ok, log_lines=(1,40))
         else:
             failure.update(android_exit_reason=(0,255), importance=(0,10000), process_pss_kib=size, process_rss_kib=size)
+            # Breadcrumb (Alpha 84.2+): what the app was doing just before Android ended it, and its children's memory.
+            failure.update(last_activity={"setup","import","prepare","bout","game"}, last_stage=(0,3),
+                           child_rss_kib=size, child_peak_rss_kib=size, breadcrumb_age_s=(0,600))
     for group, spec in (("device",device),("rom",rom),("failure",failure)):
         data = details[group]
         if not isinstance(data, dict) or data.keys() - spec.keys():
@@ -155,7 +161,7 @@ def validate(report, importing=False):
 
 
 def validate_checkin(report):
-    if not isinstance(report, dict) or set(report) != CHECKIN_FIELDS:
+    if not isinstance(report, dict) or set(report) not in (CHECKIN_FIELDS, CHECKIN_FIELDS | {"language"}):
         raise ValueError("schema")
     if not isinstance(report["id"], str) or str(uuid.UUID(report["id"], version=4)) != report["id"]:
         raise ValueError("id")
@@ -169,22 +175,25 @@ def validate_checkin(report):
         raise ValueError("device")
     if type(report["playing"]) is not bool:
         raise ValueError("playing")
+    if "language" in report and report["language"] not in LANGUAGES:
+        raise ValueError("language")
 
 
 def checkin(path, report, now=None):
     validate_checkin(report)
     now = int(time.time()) if now is None else now
     playing = now if report["playing"] else None
+    report = dict(report, language=report.get("language"))
     with closing(sqlite3.connect(path, timeout=3)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         db.execute("DELETE FROM devices WHERE last_seen < ?", (now - CHECKIN_KEEP_DAYS*86400,))
         known = db.execute("SELECT 1 FROM devices WHERE id=?", (report["id"],)).fetchone()
         if not known and db.execute("SELECT COUNT(*) FROM devices").fetchone()[0] >= CHECKIN_MAX_DEVICES:
             raise OverflowError("device table full")
-        db.execute("""INSERT INTO devices (id,first_seen,last_seen,last_playing,version,version_code,android,device,displays)
-            VALUES (:id,:now,:now,:playing,:version,:version_code,:android,:device,:displays)
+        db.execute("""INSERT INTO devices (id,first_seen,last_seen,last_playing,version,version_code,android,device,displays,language)
+            VALUES (:id,:now,:now,:playing,:version,:version_code,:android,:device,:displays,:language)
             ON CONFLICT(id) DO UPDATE SET last_seen=:now, last_playing=coalesce(:playing,last_playing),
-              version=:version, version_code=:version_code, android=:android, device=:device, displays=:displays""",
+              version=:version, version_code=:version_code, android=:android, device=:device, displays=:displays, language=coalesce(:language,language)""",
                    dict(report, now=now, playing=playing))
 
 
@@ -198,7 +207,7 @@ def device_rows(path, now=None):
     with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True)) as db:
         db.row_factory = sqlite3.Row
         rows = [dict(row) for row in db.execute(f"SELECT 'all' AS grouping, 'all' AS name, {counts} FROM devices", windows)]
-        for column in ("version", "device"):
+        for column in ("version", "device", "language"):
             rows += [dict(row) for row in db.execute(
                 f"SELECT '{column}' AS grouping, {column} AS name, {counts} FROM devices WHERE last_seen>=:d30 "
                 f"GROUP BY {column} ORDER BY active_30d DESC, name", windows)]
@@ -223,6 +232,8 @@ def initialize(db):
         id TEXT PRIMARY KEY, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, last_playing INTEGER,
         version TEXT, version_code INTEGER, android INTEGER, device TEXT, displays INTEGER)""")
     db.execute("CREATE INDEX IF NOT EXISTS devices_last_seen ON devices(last_seen)")
+    if "language" not in {row[1] for row in db.execute("PRAGMA table_info(devices)")}:
+        db.execute("ALTER TABLE devices ADD COLUMN language TEXT")
 
 
 def accept(path, report, importing=False, detailed=False, rich=False, extended=False, v4=False):

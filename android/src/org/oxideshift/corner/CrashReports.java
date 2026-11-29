@@ -55,6 +55,8 @@ final class CrashReports {
                 history.put("android_exit_reason",reason);history.put("importance",exit.getImportance());
                 if(exit.getPss()>0)history.put("process_pss_kib",exit.getPss());
                 if(exit.getRss()>0)history.put("process_rss_kib",exit.getRss());
+                // Where it happened (Fight Setup, import, Prepare game stage, game or live bout) and the children's memory.
+                history.putAll(Breadcrumb.near(activity.getSharedPreferences(Breadcrumb.STORE,android.content.Context.MODE_PRIVATE),time));
                 recordCrash("launcher",exit.getStatus(),"unknown","LAUNCHER",0,0,"none",null,0,history);
             }
         }
@@ -199,14 +201,16 @@ final class CrashReports {
             JSONObject rom=d.has("details")?d.getJSONObject("details").getJSONObject("rom"):null;
             boolean canVerify=rom!=null && "installed_only".equals(rom.optString("origin")) && rom.has("installed_xbe_sha256") && !rom.has("disc_files_sha256");
             boolean prepare=importing && d.getInt("reason")==DiscImport.Reason.COMPILER.code;
-            AlertDialog dialog=new AlertDialog.Builder(activity).setTitle(importing?"Disc import failed":"Send crash report?")
-                .setMessage((importing?problem+"\n\nSend these diagnostics to the FightNight3OGX project server?":"Send these technical details to the FightNight3OGX project server?")+"\n\n"+context)
-                .setNeutralButton(canVerify?"More options":"Copy details",null)
-                .setNegativeButton(importing?(prepare?"Prepare game":"Choose another file"):"Skip",(a,b)->{
+            // Focus starts on Skip (or the recovery action after a failed import); Send needs a deliberate press.
+            GameDialog frame=new GameDialog(activity).focus(AlertDialog.BUTTON_NEGATIVE);if(importing)frame.error();
+            AlertDialog dialog=frame.setTitle(Lang.tr(activity,importing?"Disc import failed":"Send crash report?"))
+                .setMessage((importing?problem+"\n\n"+Lang.tr(activity,"Send these diagnostics to the FightNight3OGX project server?"):Lang.tr(activity,"Send these technical details to the FightNight3OGX project server?"))+"\n\n"+context)
+                .setNeutralButton(Lang.tr(activity,canVerify?"More options":"Copy details"),null)
+                .setNegativeButton(Lang.tr(activity,importing?(prepare?"Prepare game":"Choose another file"):"Skip"),(a,b)->{
                     store.edit().remove(key).apply();
                     if(importing)(prepare?prepareGame:chooseDisc).run();
                 })
-                .setPositiveButton(importing?"Send report":"Send",(a,b)->{
+                .setPositiveButton(Lang.tr(activity,importing?"Send report":"Send"),(a,b)->{
                     String queued="send."+d.optString("id");
                     int count=0;
                     for(String item:store.getAll().keySet())if(item.startsWith("send."))count++;
@@ -218,7 +222,7 @@ final class CrashReports {
             dialog.setOnDismissListener(a->dialogOpen=false);dialogOpen=true;dialog.show();
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
                 if(!canVerify){copy(copyDetails);return;}
-                new AlertDialog.Builder(activity).setItems(new String[]{"Copy details","Check installed game files"},(options,which)->{
+                new GameDialog(activity).setItems(new String[]{Lang.tr(activity,"Copy details"),Lang.tr(activity,"Check installed game files")},(options,which)->{
                     if(which==0){copy(copyDetails);return;}
                     checkingFiles=true;dialog.dismiss();
                     checkFiles(key,body,rom.optString("installed_xbe_sha256"));
@@ -233,9 +237,9 @@ final class CrashReports {
     }
     private void checkFiles(String key,String original,String xbe){
         java.util.concurrent.atomic.AtomicBoolean cancelled=new java.util.concurrent.atomic.AtomicBoolean();
-        AlertDialog progress=new AlertDialog.Builder(activity).setTitle("Checking installed game files")
-                .setMessage("Reading your installed game to compare it with the tested USA disc. You can review the result before sending.")
-                .setNegativeButton("Cancel",(d,w)->cancelled.set(true)).create();
+        AlertDialog progress=new GameDialog(activity).focus(AlertDialog.BUTTON_NEGATIVE).setTitle(Lang.tr(activity,"Checking installed game files"))
+                .setMessage(Lang.tr(activity,"Reading your installed game to compare it with the tested USA disc. You can review the result before sending."))
+                .setNegativeButton(Lang.tr(activity,"Cancel"),(d,w)->cancelled.set(true)).create();
         progress.setOnCancelListener(d->cancelled.set(true));progress.show();
         new Thread(()->{
             boolean complete=false;

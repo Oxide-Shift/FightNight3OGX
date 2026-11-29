@@ -117,9 +117,9 @@ final class ReleaseUpdates {
     }
     private void offer(){
         final ReleaseAsset next=pending;offered=next.tag;
-        new GameDialog(activity).setTitle(next.version.display()+" is available")
+        new GameDialog(activity).focus(android.app.AlertDialog.BUTTON_NEGATIVE).setTitle(String.format(Lang.tr(activity,"%s is available"),next.version.display()))
                 .setMessage(offerText(next))
-                .setNegativeButton("Later",null).setPositiveButton("Download",(d,w)->transfer.download(next)).show();
+                .setNegativeButton(Lang.tr(activity,"Later"),null).setPositiveButton(Lang.tr(activity,"Download"),(d,w)->transfer.download(next)).show();
     }
     static String offerText(ReleaseAsset next){
         String size=String.format(java.util.Locale.ROOT,"%.0f MB",next.bytes/1048576.0);

@@ -8,7 +8,7 @@
 
 The broadcast stays on the top screen. The bottom screen is ringside: the clock, both fighters' health and stamina, every punch landed, where each boxer is getting hurt, the judges' cards, and the cutman's stool between rounds.
 
-**[⬇ Download for Android](https://github.com/Oxide-Shift/FightNight3OGX/releases/latest)** · [Why not just emulate it?](#why-not-just-emulate-it) · [Getting started](#getting-started) · [What's new](#whats-new-in-alpha-82)
+**[⬇ Download for Android](https://github.com/Oxide-Shift/FightNight3OGX/releases/latest)** · [Why not just emulate it?](#why-not-just-emulate-it) · [Getting started](#getting-started) · [What's new](#whats-new-in-alpha-842)
 
 <p align="center"><img src="docs/screenshots/fight-hud.jpg" width="680" alt="Gatti and Ward trading in round one at Aragon with 23 seconds left, captured on an AYN Thor. The lower screen shows a centered 0:23 | R1 timekeeper with round tacks either side, both fighter cards with records, health and stamina, punch counts, and the top of the Damage this bout panel with both boxers in their guard."></p>
 
@@ -66,20 +66,25 @@ In your career, the scouting report shows the purse, any bonus objective and a t
 
 <p align="center"><img src="docs/screenshots/menus-top-81.jpg" width="860" alt="Achievements and Music menus on the upper screen. Achievements: category tabs with progress meters, an overall 35 percent ring, and award cards with gold rims for earned ones. Music: On during fights switched on, FN3 Expanded off, and EA Trax Open. Rendered on a PC from the app's own screens."></p>
 
-## What's new in Alpha 84.1
+## What's new in Alpha 84.2
 
-- **Fix for a crash during fights**, most often when a boxer is staggered: the game's controller driver could finish a rumble request the game was replacing at that moment and then crash. Seen on phones and on the AYN Thor. The driver's background work now takes turns with the game the way it does on the Xbox.
-- **Updating:** the game runtime changed, so Fight Setup asks to **Prepare game** once more after updating. Saves and settings are kept.
+- **A new Fight Setup.** Before you import a disc it shows its own fight bill: a stencil title over a ring corner under copper arena light, with drifting dust and passing light. After import your disc's title art takes over. One big button follows what you need next (Choose disc file, Prepare game, Enter the ring, Resume bout), and before a disc is installed all the settings fold under **Settings**.
+- **Launcher animations** under Advanced graphics: Off, 30 FPS, 60 FPS or Full (your screen's own rate). They rest after 45 seconds without input, and Off draws still frames only.
+- **Real progress while your disc installs and the game is prepared**: the step in plain words, the four build stages, the actual counts (gigabytes copied, functions translated, units compiled), elapsed time, then a **Game ready** stamp.
+- **Français.** Fight Setup follows your device's language (English or French), or pick one under **Settings → Language**. With a European disc the game's own text can be French too (experimental: checked on a PC, not yet on a device). The US disc is English only.
+- **Turn your device sideways**: if Android gives the app a tall window (split screen, pop-up windows, some large screens), a card asks for landscape instead of showing a squeezed game.
+- **One look for every dialog**, controller focus that starts on the safe choice and comes back to where you were, and buttons that stack on narrow phones.
+- **Better reports**: crash reports and the player count include the language, and if Android closes the app to free memory, the next report says what it was doing (Fight Setup, preparing, or a bout).
+- **Updating:** US discs start straight away. European discs ask to **Prepare game** once (it takes seconds). Saves and settings are kept.
 
-## Alpha 84
+## Alpha 84.1
 
-- **More phones run the full renderer**: phones whose graphics driver is Vulkan 1.1 or 1.2 (many MediaTek/Mali and some Snapdragon models) now use a compatibility path instead of stopping at startup. Experimental: tested on a PC, not yet on such a phone.
-- **Automatic Software fallback**: if the driver is too old for Vulkan, or the compatibility path can't start, the app switches to the Software renderer (480p) and says so.
-- **European (PAL) discs, experimental**: the European release (`EA13401E`, English/French) installs and runs with its own build of the game. Brought up on a PC only so far.
-- **The FPS counter stays up**, **plain version names** (this is Alpha 84), and an update offer that lists what's new and checks hourly.
+- **Fix for a crash during fights**, most often when a boxer is staggered: the game's controller driver could finish a rumble request the game was replacing at that moment and then crash. The driver's background work now takes turns with the game the way it does on the Xbox.
 
 <details>
 <summary>Earlier releases</summary>
+
+**Alpha 84:** Vulkan 1.1 and 1.2 phones use a compatibility path; automatic Software fallback; European (PAL) discs, experimental; the FPS counter stays up; plain version names and an hourly update offer.
 
 **Alpha 83:** 7z archives import directly; a clearer message for European discs; an anonymous player count (Fight Setup → Privacy).
 
@@ -145,9 +150,9 @@ Fight Setup can restore a renamed dashboard title, edited disc-access or region 
 | Black screen or back to Fight Setup | Review the crash preview, note the last screen you saw, try Low quality at 480p, and send or copy the report. |
 | The lower screen is missing | Play on the main display. Dual-screen layouts are tested on the AYN Thor only. |
 
-**Crash and import reports** are only sent when you tap **Send**, and you see exactly what's in them first: app version, device model, Android and GPU details, the game's last milestone and recent log lines with paths and anything like an email address removed. Your disc, filenames and saves never leave the device. **Copy details** copies the same report and **Skip** dismisses it.
+**Crash and import reports** are only sent when you tap **Send**, and you see exactly what's in them first: app version, device model, Android and GPU details, the launcher and game language, the game's last milestone (or, if Android closed the app, what it was doing) and recent log lines with paths and anything like an email address removed. Your disc, filenames and saves never leave the device. **Copy details** copies the same report and **Skip** dismisses it.
 
-**Anonymous player count.** So the project knows roughly how many people play, the app checks in with the project server every 10 minutes while it's open. Each check-in carries a random install ID made on first launch (not linked to your device, Google account or you), the app version, your Android version, the device type the app already shows art for (Thor, RP Duo, RP6, Odin, phone or tablet), the number of screens, and whether the game is running. Nothing else is sent: no device model, name, location, disc or save data, and the server doesn't store IP addresses. It keeps only when each ID was first and last seen, and forgets IDs not seen for 180 days. Turn it off in Fight Setup → **Privacy**. Reinstalling or clearing app data makes a new ID.
+**Anonymous player count.** So the project knows roughly how many people play, the app checks in with the project server every 10 minutes while it's open. Each check-in carries a random install ID made on first launch (not linked to your device, Google account or you), the app version, your Android version, the device type the app already shows art for (Thor, RP Duo, RP6, Odin, phone or tablet), the number of screens, the launcher language (English or French), and whether the game is running. Nothing else is sent: no device model, name, location, disc or save data, and the server doesn't store IP addresses. It keeps only when each ID was first and last seen, and forgets IDs not seen for 180 days. Turn it off in Fight Setup → **Privacy**. Reinstalling or clearing app data makes a new ID.
 
 </details>
 

@@ -186,6 +186,21 @@ class Reports(unittest.TestCase):
             self.assertEqual(request("POST","/v4/imports",sevenz)[0],201)
             self.assertEqual(request("POST","/v4/imports",dict(sevenz,id=str(uuid.uuid4()),
                              details=dict(import_details,rom=dict(import_details["rom"],container="rar"))))[0],400)
+            # Alpha 84.2: a low-memory kill reported by the launcher carries the breadcrumb and the languages.
+            killed=dict(id=str(uuid.uuid4()),version="84.2.0",component="launcher",exit=0,pc="unknown",event="LAUNCHER",
+                        round=0,height=0,renderer="none",android=33,
+                        context=dict(manufacturer="AYN",model="AYN Thor",abi="arm64-v8a",milestone=None,elapsed_ms=None,
+                                     last_frame=None,call_target=None,msaa=None,anisotropy=None,fps_limit=None),
+                        details=dict(device=dict(v4_device,launcher_language="fr",game_language="en"),rom={},
+                                     failure=dict(android_exit_reason=3,importance=100,process_pss_kib=84293,process_rss_kib=192940,
+                                                  last_activity="prepare",last_stage=2,child_rss_kib=5242880,
+                                                  child_peak_rss_kib=6291456,breadcrumb_age_s=12)))
+            self.assertEqual(request("POST","/v4/crashes",killed)[0],201)
+            for change in ({"last_activity":"browsing"},{"last_stage":7},{"breadcrumb_age_s":-1},{"child_rss_kib":"lots"}):
+                bad=dict(killed,id=str(uuid.uuid4()),details=dict(killed["details"],failure=dict(killed["details"]["failure"],**change)))
+                self.assertEqual(request("POST","/v4/crashes",bad)[0],400)
+            self.assertEqual(request("POST","/v4/crashes",dict(killed,id=str(uuid.uuid4()),
+                             details=dict(killed["details"],device=dict(v4_device,launcher_language="de"))))[0],400)
 
 
 class Checkins(unittest.TestCase):
@@ -212,6 +227,22 @@ class Checkins(unittest.TestCase):
             self.assertEqual((total["ever"], total["active_24h"], total["open_now"], total["playing_now"], total["new_7d"]), (2, 2, 2, 1, 2))
             self.assertEqual({r["name"]: r["active_30d"] for r in rows if r["grouping"] == "device"}, {"thor": 1, "phone": 1})
             self.assertTrue(all("id" not in r for r in rows))
+            # Launcher language (optional, en/fr only): earlier apps without it keep counting; a later check-in
+            # without the field keeps the language already known.
+            french = dict(phone, id=str(uuid.uuid4()), language="fr")
+            self.assertEqual(request("POST", "/v1/checkin", french)[0], 204)
+            self.assertEqual(request("POST", "/v1/checkin", {k: v for k, v in french.items() if k != "language"})[0], 204)
+            for bad in ("de", "French", 1, None):
+                self.assertEqual(request("POST", "/v1/checkin", dict(phone, id=str(uuid.uuid4()), language=bad))[0], 400)
+            rows = json.loads(request("GET", "/v1/devices", auth=server.reader)[1])
+            self.assertEqual({r["name"]: r["active_30d"] for r in rows if r["grouping"] == "language"}, {None: 2, "fr": 1})
+            # A database from before the column gains it on startup.
+            legacy = Path(tmp)/"legacy.sqlite3"
+            with closing(sqlite3.connect(legacy)) as db, db:
+                db.execute("""CREATE TABLE devices (id TEXT PRIMARY KEY, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL,
+                    last_playing INTEGER, version TEXT, version_code INTEGER, android INTEGER, device TEXT, displays INTEGER)""")
+                inbox.initialize(db)
+                self.assertIn("language", {row[1] for row in db.execute("PRAGMA table_info(devices)")})
             # Windows and expiry, with a controlled clock.
             now = 2_000_000_000
             path = Path(tmp)/"clock.sqlite3"

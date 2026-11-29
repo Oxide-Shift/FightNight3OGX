@@ -32,6 +32,9 @@ final class DiscFonts {
         return title==FALLBACK.title && body==FALLBACK.body?FALLBACK:new DiscFonts(title,body,null,null);
     }
 
+    /** The disc's plain UI face (05_body.ttf) for longer copy, or null when the disc has none. */
+    static Typeface plain(File game){return read(game,"05_body.ttf",null);}
+
     /** Rasterize the O and X outlines from the imported stencil font at a common scale. */
     static byte[] ogxStencil(File game)throws IOException {
         Typeface face=read(game,"gunplay.ttf",null);

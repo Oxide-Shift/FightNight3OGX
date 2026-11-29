@@ -29,7 +29,11 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
         volatile String note="";
         volatile CornerSession session;
         volatile File frame;
+        /** The running disc import or game preparation, for Fight Setup's progress bay. */
+        final BuildProgress progress=new BuildProgress();
     }
+    /** A worker's status line: shown as the setup note and read into the progress snapshot. */
+    private static void note(String message){engine.note=message;engine.progress.accept(message,SystemClock.elapsedRealtime());}
     private static final Engine engine=new Engine();
     private final Handler main=new Handler(Looper.getMainLooper());
     private final FightPad pad=new FightPad();
@@ -39,7 +43,13 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
     private LinearLayout root;
     private FrameLayout body;
     private FightMenu menu;
+    /** Launcher text in the player's language (Lang). */
+    private String tr(String english){return Lang.tr(Lang.launcher(prefs),english);}
     android.graphics.Typeface customFace(){return menu==null?DiscFonts.FALLBACK.stencil:menu.fonts().stencil;}
+    /** Dialog heading and button face (the disc's stencil once imported, condensed bold before). */
+    android.graphics.Typeface displayFace(){return menu==null?android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD):menu.display();}
+    /** Dialog copy face (the disc's plain face once imported). */
+    android.graphics.Typeface plainFace(){return menu==null?DiscFonts.FALLBACK.body:menu.plain();}
     private ReleaseUpdates updates;
     private CrashReports crashReports;
     private DeviceCheckin checkin;
@@ -93,7 +103,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
-        base=getFilesDir();prefs=getSharedPreferences("fight-setup",MODE_PRIVATE);
+        base=getFilesDir();prefs=getSharedPreferences("fight-setup",MODE_PRIVATE);breadcrumb=new Breadcrumb(this);
         TrackLog.attach(base);
         try{GameLibrary.recoverDisc(base.toPath());}catch(IOException e){engine.note="Could not recover the previous disc installation";}
         refreshDiscRepair();
@@ -125,14 +135,16 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(FightMenu.INK);
         back=new Button(this);back.setTypeface(customFace());back.setText("Return to fight setup");back.setOnClickListener(v->setup());root.addView(back);
         body=new FrameLayout(this);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
+        // Over everything: asks for landscape when Android hands the app a portrait window (split screen, large screens).
+        addContentView(new RotateCard(this,prefs,this::displayFace,this::plainFace),new ViewGroup.LayoutParams(-1,-1));
         updates=new ReleaseUpdates(this,()->awake && !viewingGame && !viewingCard && !active() && !engine.importing);
         String version="";
         try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
         catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
         menu=new FightMenu(this,prefs,DiscFonts.load(game()),version==null?"":ReleaseVersion.display(version),()->{if(active()){
             CornerSession current=engine.session;
-            new GameDialog(this).setMessage("End this game session?")
-                    .setNegativeButton("Cancel",null).setPositiveButton("End session",(dialog,which)->{
+            new GameDialog(this).focus(AlertDialog.BUTTON_NEGATIVE).destructive(AlertDialog.BUTTON_POSITIVE).setTitle(tr("End this game session?"))
+                    .setNegativeButton(tr("Cancel"),null).setPositiveButton(tr("End session"),(dialog,which)->{
                         if(engine.session==current){current.stop();setup();}
                     }).show();
         }else choose(DISC);},
@@ -140,6 +152,8 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             prefs.edit().remove("save").apply();engine.note="Default save selected";
         },updates::tap);
         menu.displayRouteChanged=this::layout;
+        menu.languageChanged=this::refresh;
+        menu.watch(engine.progress);
         // Player button map applies at once, also while Fight Setup sits over a live bout.
         pad.map(PadMap.decode(prefs.getString(ButtonMapSection.KEY,"")));
         menu.padMapChanged=()->{if(pad.map(PadMap.decode(prefs.getString(ButtonMapSection.KEY,""))))sendRelease();};
@@ -182,18 +196,18 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             if(backups.selectionPending())configureBackupFolder(backups.folder());
             return;
         }
-        new GameDialog(this).setTitle("Where should we back up your career?")
-                .setMessage("Choose a folder you can find after reinstalling. Each profile gets its own backup folder. On a fresh install, we\u2019ll restore your most recent career from here.")
-                .setPositiveButton("Choose folder",(d,w)->chooseBackupFolder())
-                .setNegativeButton("Later",null).show();
+        new GameDialog(this).setTitle(tr("Where should we back up your career?"))
+                .setMessage(tr("Choose a folder you can find after reinstalling. Each profile gets its own backup folder. On a fresh install, we\u2019ll restore your most recent career from here."))
+                .setPositiveButton(tr("Choose folder"),(d,w)->chooseBackupFolder())
+                .setNegativeButton(tr("Later"),null).show();
     }
     private void saveOptions(){
         if(updates.installing())return;
         if(engine.importing || active())return;
-        new GameDialog(this).setTitle("Import a Fight Night save")
-            .setPositiveButton("Choose ZIP",(d,w)->choose(SAVE))
-            .setNeutralButton("Find in export folder",(d,w)->findExport())
-            .setNegativeButton("Cancel",null).show();
+        new GameDialog(this).setTitle(tr("Import a Fight Night save"))
+            .setPositiveButton(tr("Choose ZIP"),(d,w)->choose(SAVE))
+            .setNeutralButton(tr("Find in export folder"),(d,w)->findExport())
+            .setNegativeButton(tr("Cancel"),null).show();
     }
     private void pickExportFolder(){
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
@@ -254,13 +268,13 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
                 engine.importing=false;engine.note="";
                 if(isFinishing()||isDestroyed()||active())return;
                 AlertDialog.Builder dialog=new GameDialog(this)
-                    .setNeutralButton("Change folder",(d,w)->pickExportFolder()).setNegativeButton("Cancel",null);
-                if(choices.isEmpty())dialog.setTitle("Find an exported save").setMessage(message)
-                    .setPositiveButton("Choose ZIP",(d,w)->choose(SAVE));
+                    .setNeutralButton(tr("Change folder"),(d,w)->pickExportFolder()).setNegativeButton(tr("Cancel"),null);
+                if(choices.isEmpty())dialog.setTitle(tr("Find an exported save")).setMessage(message)
+                    .setPositiveButton(tr("Choose ZIP"),(d,w)->choose(SAVE));
                 else{
                     String[] labels=new String[choices.size()];
                     for(int i=0;i<labels.length;i++)labels[i]=choices.get(i).name;
-                    dialog.setTitle("Choose a Fight Night save").setItems(labels,(d,w)->importDocument(SAVE,choices.get(w).uri));
+                    dialog.setTitle(tr("Choose a Fight Night save")).setItems(labels,(d,w)->importDocument(SAVE,choices.get(w).uri));
                 }
                 dialog.show();
             });
@@ -333,8 +347,9 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
         Context app=getApplicationContext();File files=base;
         engine.importing=true;engine.note=request==DISC?"Opening Xbox ISO":"Opening save archive";
         engine.buildStarted=request==DISC?SystemClock.elapsedRealtime():0;
+        if(request==DISC)engine.progress.begin(engine.buildStarted,engine.note);
         new Thread(()->{
-            DiscImport attempt=new DiscImport(message->engine.note=message);
+            DiscImport attempt=new DiscImport(CornerActivity::note);
             try {
                 if(request==DISC){
                     try(android.database.Cursor meta=app.getContentResolver().query(uri,
@@ -366,6 +381,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
                             result=GameLibrary.importDisc(in,fd.getLength(),files.toPath(),status,prepare);
                         }
                         engine.note=result+"  \u00b7  Disc to ready "+DiscBuild.duration(SystemClock.elapsedRealtime()-engine.buildStarted);
+                        engine.progress.finish(true,result,SystemClock.elapsedRealtime());
                     }
                 }else{
                     selectImported(importCareer(uri,false));
@@ -376,6 +392,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
                 if(request==DISC){
                     DiscImport.Failure failure=attempt.explain(e);
                     engine.note=failure.getMessage();
+                    engine.progress.finish(false,failure.getMessage(),SystemClock.elapsedRealtime());
                     crashReports.recordImport(attempt,failure);
                     return;
                 }
@@ -386,11 +403,11 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
                 final String details=reason;
                 if(request==SAVE)main.post(()->{
                     if(isFinishing() || isDestroyed() || !resumed)return;
-                    new GameDialog(this).setTitle("Save import failed")
-                        .setMessage(details).setPositiveButton("OK",null).show();
+                    new GameDialog(this).error().focus(AlertDialog.BUTTON_POSITIVE).setTitle(tr("Save import failed"))
+                        .setMessage(details).setPositiveButton(tr("OK"),null).show();
                 });
             }
-            finally{if(request==DISC)refreshDiscRepair();engine.buildStarted=0;engine.importing=false;}
+            finally{if(request==DISC){refreshDiscRepair();engine.progress.finish(false,engine.note,SystemClock.elapsedRealtime());}engine.buildStarted=0;engine.importing=false;}
         },"fight-night-import").start();
     }
     private boolean active(){CornerSession s=engine.session;return s!=null&&s.active();}
@@ -418,7 +435,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
         if(!xbe.isFile()){engine.note="Choose your original Xbox ISO, ZIP or 7z to install Fight Night.";return LaunchAction.IMPORT_REQUIRED;}
         try{DiscImage.checkInstalledMenu(disc.toPath());}
         catch(IOException e){
-            DiscImport attempt=new DiscImport(message->engine.note=message);
+            DiscImport attempt=new DiscImport(CornerActivity::note);
             attempt.stage("verify");
             DiscImport.Failure issue=attempt.explain(e);
             if(issue.reason==DiscImport.Reason.MENU_ASSET)engine.discNeedsRepair=true;
@@ -432,15 +449,16 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
         if(needsGamePreparation()){
             engine.importing=true;
             engine.note="Opening the installed disc";engine.buildStarted=SystemClock.elapsedRealtime();
+            engine.progress.begin(engine.buildStarted,engine.note);
             new Thread(()->{
-                try{engine.note=discBuild.prepare(xbe,message->engine.note=message);}
+                try{engine.note=discBuild.prepare(xbe,CornerActivity::note);engine.progress.finish(true,engine.note,SystemClock.elapsedRealtime());}
                 catch(Exception e){
-                    DiscImport attempt=new DiscImport(message->engine.note=message);
+                    DiscImport attempt=new DiscImport(CornerActivity::note);
                     attempt.stage("prepare");attempt.facts=DiscFacts.installed(base.toPath());
                     DiscImport.Failure issue=attempt.explain(e);
-                    engine.note=issue.getMessage();crashReports.recordImport(attempt,issue);
+                    engine.note=issue.getMessage();engine.progress.finish(false,issue.getMessage(),SystemClock.elapsedRealtime());crashReports.recordImport(attempt,issue);
                 }
-                finally{engine.buildStarted=0;engine.importing=false;}
+                finally{engine.progress.finish(false,engine.note,SystemClock.elapsedRealtime());engine.buildStarted=0;engine.importing=false;}
             },"prepare-xbox-disc").start();
             return LaunchAction.PREPARING;
         }
@@ -450,10 +468,10 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             catch(android.content.pm.PackageManager.NameNotFoundException e){installed=false;}
             String text=installed?"hakuX is installed. In hakuX, open Xbox hard disk and export your Fight Night saves. Choose the resulting ZIP here."
                     :"Choose an Xbox save ZIP or a hakuX backup to bring your boxer and career into the game.";
-            AlertDialog dialog=new GameDialog(this).setTitle("Bring your career?")
+            AlertDialog dialog=new GameDialog(this).setTitle(tr("Bring your career?"))
                 .setMessage(text+" Imported saves open in a separate slot.")
-                .setPositiveButton("Choose save ZIP",(d,w)->choose(SAVE))
-                .setNeutralButton("Find in folder",(d,w)->findExport())
+                .setPositiveButton(tr("Choose save ZIP"),(d,w)->choose(SAVE))
+                .setNeutralButton(tr("Find in folder"),(d,w)->findExport())
                 .setNegativeButton(save.isDirectory()?"Use current save":"Start fresh",(d,w)->{
                     prefs.edit().putBoolean("savePromptSeen",true).apply();launch();
                 }).create();
@@ -506,6 +524,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             next.requestSharedFrames(menu.renderer.getSelectedItemPosition()==3);
             next.requestPipelinedFrames(prefs.getBoolean("pipelinedFrames",false));
             next.setWidescreen(menu.aspect.getSelectedItemPosition()==0);
+            next.setLanguage(Lang.xbox(Lang.game(prefs,DiscRegion.pal(xbe))));
             next.setVideo(height,quality,menu.renderer.getSelectedItemPosition()==1);
             engine.session=next;engine.note="Starting original Xbox";backups.start(save);
             new Thread(()->{try{next.run();}finally{
@@ -870,7 +889,20 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             fade.apply(android.media.VolumeShaper.Operation.PLAY);music.start();
         }catch(Exception e){android.util.Log.w("FightNight","Launcher music could not start",e);if(music!=null)music.release();music=null;}
     }
+    /** What the app is doing, kept for a report if Android kills it (see Breadcrumb). */
+    private Breadcrumb breadcrumb;
+    private void leaveBreadcrumb(){
+        if(breadcrumb==null)return;
+        BuildProgress.Snapshot job=engine.progress.snapshot();
+        CornerSession s=engine.session;
+        String now;int stage=-1;
+        if(job.state==BuildProgress.State.RUNNING){now=job.stage>=0?Breadcrumb.PREPARE:Breadcrumb.IMPORT;stage=job.stage;}
+        else if(s!=null && s.active())now=s.inLiveBout()?Breadcrumb.BOUT:Breadcrumb.GAME;
+        else now=Breadcrumb.SETUP;
+        breadcrumb.observe(now,stage,!Breadcrumb.SETUP.equals(now));
+    }
     private void refresh(){
+        leaveBreadcrumb();
         if(!foreground)return;
         if(back!=null && back.getTypeface()!=customFace())back.setTypeface(customFace());
         if(fpsCounter!=null && fpsCounter.getTypeface()!=customFace())fpsCounter.setTypeface(customFace());
@@ -895,10 +927,11 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
         String info=engine.note;
         if(info.isEmpty())info=engine.discNeedsRepair?"Select your original Xbox disc again to repair the menu files."
                 :ready?(controllerConnected()?"Xbox disc ready":"Xbox disc ready · Controller required: connect one to play")
-                :"Choose the original Xbox edition of Fight Night Round 3 (default.xbe).";
+                :"Install your original Xbox disc";
         if(live)info="Xbox session \u00b7 "+data.get("phase");
         if(session!=null&&!live&&!engine.importing&&"Closed".equals(data.get("link"))&&engine.note.startsWith("Starting"))
-            info="Session ended \u00b7 "+data.get("reason");
+            // Thor, 2026-11-29: End session read "Session ended · Session ended"; show the reason only when it adds something.
+            info="Session ended".equals(String.valueOf(data.get("reason")))?"Session ended":"Session ended \u00b7 "+data.get("reason");
         if(!startupIssue.isEmpty() && !engine.importing)info=startupIssue;
         if(!viewingGame){
             menu.showBuildProgress(info,engine.importing?engine.buildStarted:0);
@@ -906,6 +939,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             menu.showState(info,ready,engine.importing || updates.installing(),live,host.canExecute() || !startupIssue.isEmpty(),!prefs.getString("save","").isEmpty(),presentation!=null,
                     needsGamePreparation(),!startupIssue.isEmpty(),engine.discNeedsRepair);
             menu.backupStatus.setText(backups.status);
+            menu.europeanDisc(ready && DiscRegion.pal(new File(game(),"default.xbe")),ready);
             updates.refresh(menu.updates);
         }
         if(ready)menu.loadDiscPoster(game());

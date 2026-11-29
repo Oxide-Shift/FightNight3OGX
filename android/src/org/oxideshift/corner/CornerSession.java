@@ -126,6 +126,9 @@ public final class CornerSession {
     /** {knockdowns scored, knockdowns suffered} for the human corner this bout, or null when unknown. */
     int[] playerKnockdowns(){return playerKnockdowns;}
     void requestPipelinedFrames(boolean value){pipelinedFrames=value;}
+    private int xboxLanguage=Lang.XBOX_ENGLISH;
+    /** The console language the game reads (Lang.XBOX_*); only a European disc has another language to show. */
+    void setLanguage(int xbox){xboxLanguage=xbox;}
     boolean allowGpuScanout(){return !software && !generalShaders;}
     boolean useSharedFrames(){return sharedFrames && allowGpuScanout();}
     private boolean widescreen=true;
@@ -961,6 +964,7 @@ public final class CornerSession {
             }
             if(frameFile!=null && !generalShaders)builder.environment().put("FNR3_PIPELINE_CACHE",new File(frameFile.getParentFile(),"fight-v4.vkcache").getAbsolutePath());
             builder.environment().put("FNR3_VIDEO_ASPECT",widescreen?"16:9":"4:3");
+            if(xboxLanguage!=Lang.XBOX_ENGLISH)builder.environment().put("FNR3_LANGUAGE",Integer.toString(xboxLanguage));
             builder.environment().put("FNR3_RENDERER",software?"software":"vulkan");
             builder.environment().put("RECOMP_RES",Integer.toString(renderHeight));
             builder.environment().put("RECOMP_MSAA",Integer.toString(samples));
