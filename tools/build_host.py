@@ -49,7 +49,7 @@ def main():
     sources.append(native / ("android_audio.c" if android else "desktop_audio.c"))
     sources.extend(native / name for name in
                    ("host_main.c", "gpu_flush.c", "host_dispatch.c", "host_video.c", "frame_output.c", "corner_pipe.c","pad_input.c","menu_cancel.c",
-                    "title_hooks.c", "fight_data.c", "fight_trax.c", "fight_timing.c"))
+                    "title_hooks.c", "fight_data.c", "fight_trax.c", "fight_timing.c", "dispatch_gate.c"))
     arch = "x86_64" if args.target == "android-x86_64" else "aarch64"
     platform = [f"--target={arch}-linux-android30", "-fPIC"] if android else []
     flags = [*platform, "-O2", "-fwrapv", "-fno-strict-aliasing", "-gline-tables-only", "-ffunction-sections", "-fno-autolink",
@@ -158,6 +158,9 @@ def main():
     subprocess.run(["git", "apply", "--no-index", "--whitespace=nowarn",
                     str(patches / "fight-controller.patch")], cwd=patched, check=True)
     names.add("ohci.c")
+    # One DISPATCH_LEVEL context at a time: DPCs and the USB ISR wait for game threads at raised IRQL.
+    subprocess.run(["git", "apply", "--no-index", "--whitespace=nowarn", "-"], cwd=patched, check=True,
+                   input=(patches / "fight-dispatch-gate.patch").read_bytes().replace(b"\r\n", b"\n"))
     flags.extend(["-I", src / "usb"])
     flags.extend(["-I", native, "-I", src / "apu"])
     sources = [patched / s.name if s.name in names else s for s in sources]

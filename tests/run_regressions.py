@@ -79,6 +79,8 @@ def main():
         shutil.copyfile(src/"usb/ohci.c",out/"ohci.c")
         subprocess.run(["git","apply","--no-index","--whitespace=nowarn",ROOT/"patches/fight-controller.patch"],
                        cwd=out,check=True)
+        subprocess.run(["git","apply","--no-index","--whitespace=nowarn","--include=ohci.c",ROOT/"patches/fight-dispatch-gate.patch"],
+                       cwd=out,check=True)
         flags=["-O2","-ffunction-sections","-fdata-sections","-Wl,--gc-sections","-I",out,"-I",host/"runtime",
                "-I",src/"usb","-I",src,"-I",src/"kernel"]
         # Exercise this build's translated XInputGetState without booting the game.
@@ -134,10 +136,10 @@ def main():
             run([args.cc,"-O2","-I",args.vulkan_include,TESTS/"gpu_compatibility.c","-o",gpu])
             run([gpu])
         names=["menu_dpad","flip_pacing","corner_camera","menu_cancel","audio_ring","audio_route","audio_control","audio_startup","voice_list","voice_rate","fight_texture_layout","frame_publish",
-               "mesh_cache","front_surfaces","pushbuffer_wrap","texture_hash","controller_bus","ring_events","trax_filter","worker_watch","xid_guard"]
+               "mesh_cache","front_surfaces","pushbuffer_wrap","texture_hash","controller_bus","ring_events","trax_filter","worker_watch","xid_guard","dispatch_gate"]
         for name in names:
             exe=out/(name+".exe")
-            extra={"audio_control":["-pthread","-static"],"menu_cancel":["-I",args.toolkit/"templates/runtime"],"audio_route":["-I",TESTS/"route_mock","-pthread","-static"],"pushbuffer_wrap":[host/"nv2a_pb_scan.o"],"controller_bus":[host/"usb_gamepad.o",ROOT/"native/pad_input.c",private_poll,"-I",args.build/"gen","-lxinput"]}.get(name,[])
+            extra={"audio_control":["-pthread","-static"],"menu_cancel":["-I",args.toolkit/"templates/runtime"],"audio_route":["-I",TESTS/"route_mock","-pthread","-static"],"pushbuffer_wrap":[host/"nv2a_pb_scan.o"],"controller_bus":[host/"usb_gamepad.o",ROOT/"native/pad_input.c",ROOT/"native/dispatch_gate.c",private_poll,"-I",args.build/"gen","-lxinput"],"dispatch_gate":[ROOT/"native/dispatch_gate.c"]}.get(name,[])
             run([args.cc,*flags,TESTS/(name+".c"),*extra,"-o",exe])
             run([exe])
             if name=="controller_bus":

@@ -1,0 +1,73 @@
+--- a/kernel_bridge.c
++++ b/kernel_bridge.c
+@@ -2106,7 +2106,14 @@ static int kernel_run_dpc(uint32_t dpc_va, uint32_t arg1, uint32_t arg2)
+     g_esp -= 4; BRIDGE_MEM32(g_esp) = context;
+     g_esp -= 4; BRIDGE_MEM32(g_esp) = dpc_va;
+     g_esp -= 4; BRIDGE_MEM32(g_esp) = 0;
+-    { int _irql = xbox_IrqlEnterInterrupt(2); fn(); xbox_IrqlLeaveInterrupt(_irql); }
++    /* A DPC never runs while a game thread is at DISPATCH_LEVEL (one CPU). */
++    {
++        extern int fight_gate_enter(void);
++        extern void fight_gate_leave(int);
++        int gate = fight_gate_enter();
++        int _irql = xbox_IrqlEnterInterrupt(2); fn(); xbox_IrqlLeaveInterrupt(_irql);
++        fight_gate_leave(gate);
++    }
+     return 1;
+ }
+ 
+--- a/kernel_hal.c
++++ b/kernel_hal.c
+@@ -239,6 +239,9 @@ void xbox_IrqlLeaveInterrupt(int saved)
+  * KfRaiseIrql - Raises IRQL to the specified level.
+  * Returns the previous IRQL. Uses __fastcall (ECX = NewIrql).
+  */
++/* One DISPATCH_LEVEL context at a time (native/dispatch_gate.c). */
++extern void fight_gate_irql(int old_level, int new_level);
++
+ KIRQL __fastcall xbox_KfRaiseIrql(KIRQL NewIrql)
+ {
+     KIRQL old = g_current_irql;
+@@ -249,6 +252,7 @@ KIRQL __fastcall xbox_KfRaiseIrql(KIRQL NewIrql)
+             old, NewIrql);
+     }
+ 
++    fight_gate_irql(old, NewIrql);
+     irql_track(old, NewIrql, IRQL_CALLER());
+     g_current_irql = NewIrql;
+     irql_publish();
+@@ -287,6 +291,7 @@ VOID __fastcall xbox_KfLowerIrql(KIRQL NewIrql)
+     }
+ 
+     irql_track(g_current_irql, NewIrql, IRQL_CALLER());
++    fight_gate_irql(g_current_irql, NewIrql);
+     g_current_irql = NewIrql;
+     irql_publish();
+ }
+@@ -298,6 +303,7 @@ KIRQL __stdcall xbox_KeRaiseIrqlToDpcLevel(void)
+ {
+     KIRQL old = g_current_irql;
+ 
++    fight_gate_irql(old, DISPATCH_LEVEL);
+     irql_track(old, DISPATCH_LEVEL, IRQL_CALLER());
+     g_current_irql = DISPATCH_LEVEL;
+     irql_publish();
+--- a/ohci.c
++++ b/ohci.c
+@@ -960,7 +960,15 @@ static int ohci_call_isr(OhciController *hc)
+     g_esp -= 4; *(uint32_t *)(XBOX_HOST(g_esp)) = kinterrupt;   /* arg 1 */
+     g_esp -= 4; *(uint32_t *)(XBOX_HOST(g_esp)) = 0xDEADBEEFu;  /* return address */
+ 
+-    { int _irql = xbox_IrqlEnterInterrupt(16); fn(); xbox_IrqlLeaveInterrupt(_irql); }
++    /* The IRQL check before delivery leaves a window in which a game thread
++     * can raise; the gate closes it (native/dispatch_gate.c). */
++    {
++        extern int fight_gate_enter(void);
++        extern void fight_gate_leave(int);
++        int gate = fight_gate_enter();
++        int _irql = xbox_IrqlEnterInterrupt(16); fn(); xbox_IrqlLeaveInterrupt(_irql);
++        fight_gate_leave(gate);
++    }
+ 
+     xbox_worker_stack_free(slot);
+     return (int)(g_eax & 1u);

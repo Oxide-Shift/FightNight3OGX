@@ -66,13 +66,17 @@ In your career, the scouting report shows the purse, any bonus objective and a t
 
 <p align="center"><img src="docs/screenshots/menus-top-81.jpg" width="860" alt="Achievements and Music menus on the upper screen. Achievements: category tabs with progress meters, an overall 35 percent ring, and award cards with gold rims for earned ones. Music: On during fights switched on, FN3 Expanded off, and EA Trax Open. Rendered on a PC from the app's own screens."></p>
 
-## What's new in Alpha 84
+## What's new in Alpha 84.1
+
+- **Fix for a crash during fights**, most often when a boxer is staggered: the game's controller driver could finish a rumble request the game was replacing at that moment and then crash. Seen on phones and on the AYN Thor. The driver's background work now takes turns with the game the way it does on the Xbox.
+- **Updating:** the game runtime changed, so Fight Setup asks to **Prepare game** once more after updating. Saves and settings are kept.
+
+## Alpha 84
 
 - **More phones run the full renderer**: phones whose graphics driver is Vulkan 1.1 or 1.2 (many MediaTek/Mali and some Snapdragon models) now use a compatibility path instead of stopping at startup. Experimental: tested on a PC, not yet on such a phone.
 - **Automatic Software fallback**: if the driver is too old for Vulkan, or the compatibility path can't start, the app switches to the Software renderer (480p) and says so.
 - **European (PAL) discs, experimental**: the European release (`EA13401E`, English/French) installs and runs with its own build of the game. Brought up on a PC only so far.
 - **The FPS counter stays up**, **plain version names** (this is Alpha 84), and an update offer that lists what's new and checks hourly.
-- **Updating:** the game runtime changed, so Fight Setup asks to **Prepare game** once after updating. Saves and settings are kept.
 
 <details>
 <summary>Earlier releases</summary>
