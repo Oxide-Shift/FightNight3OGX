@@ -66,7 +66,12 @@ In your career, the scouting report shows the purse, any bonus objective and a t
 
 <p align="center"><img src="docs/screenshots/menus-top-81.jpg" width="860" alt="Achievements and Music menus on the upper screen. Achievements: category tabs with progress meters, an overall 35 percent ring, and award cards with gold rims for earned ones. Music: On during fights switched on, FN3 Expanded off, and EA Trax Open. Rendered on a PC from the app's own screens."></p>
 
-## What's new in Alpha 84.2
+## What's new in Alpha 84.3
+
+- **Fix for a crash after a fight**, seen on an AYN Thor after a won bout and once before on a phone mid-fight: the game's sound engine could take a sound's fade timers off its list a second time after the sound had been released, and crash on the stale entry. It now skips a timer that is no longer on the list, and does exactly what it did before in every other case.
+- **Updating:** every disc asks to **Prepare game** once after the update (the game code is rebuilt; under two minutes on an AYN Thor, longer on phones). Saves and settings are kept.
+
+## Alpha 84.2
 
 - **A new Fight Setup.** Before you import a disc it shows its own fight bill: a stencil title over a ring corner under copper arena light, with drifting dust and passing light. After import your disc's title art takes over. One big button follows what you need next (Choose disc file, Prepare game, Enter the ring, Resume bout), and before a disc is installed all the settings fold under **Settings**.
 - **Launcher animations** under Advanced graphics: Off, 30 FPS, 60 FPS or Full (your screen's own rate). They rest after 45 seconds without input, and Off draws still frames only.
@@ -75,14 +80,10 @@ In your career, the scouting report shows the purse, any bonus objective and a t
 - **Turn your device sideways**: if Android gives the app a tall window (split screen, pop-up windows, some large screens), a card asks for landscape instead of showing a squeezed game.
 - **One look for every dialog**, controller focus that starts on the safe choice and comes back to where you were, and buttons that stack on narrow phones.
 - **Better reports**: crash reports and the player count include the language, and if Android closes the app to free memory, the next report says what it was doing (Fight Setup, preparing, or a bout).
-- **Updating:** US discs start straight away. European discs ask to **Prepare game** once (it takes seconds). Saves and settings are kept.
-
-## Alpha 84.1
-
-- **Fix for a crash during fights**, most often when a boxer is staggered: the game's controller driver could finish a rumble request the game was replacing at that moment and then crash. The driver's background work now takes turns with the game the way it does on the Xbox.
-
 <details>
 <summary>Earlier releases</summary>
+
+**Alpha 84.1:** a fix for a crash during fights, most often when a boxer is staggered (the controller driver's background work now takes turns with the game, as on the Xbox).
 
 **Alpha 84:** Vulkan 1.1 and 1.2 phones use a compatibility path; automatic Software fallback; European (PAL) discs, experimental; the FPS counter stays up; plain version names and an hourly update offer.
 

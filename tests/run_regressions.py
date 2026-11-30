@@ -136,10 +136,10 @@ def main():
             run([args.cc,"-O2","-I",args.vulkan_include,TESTS/"gpu_compatibility.c","-o",gpu])
             run([gpu])
         names=["menu_dpad","flip_pacing","corner_camera","menu_cancel","audio_ring","audio_route","audio_control","audio_startup","voice_list","voice_rate","fight_texture_layout","frame_publish",
-               "mesh_cache","front_surfaces","pushbuffer_wrap","texture_hash","controller_bus","ring_events","trax_filter","worker_watch","xid_guard","dispatch_gate"]
+               "mesh_cache","front_surfaces","pushbuffer_wrap","texture_hash","controller_bus","ring_events","trax_filter","worker_watch","xid_guard","dispatch_gate","list_guard"]
         for name in names:
             exe=out/(name+".exe")
-            extra={"audio_control":["-pthread","-static"],"menu_cancel":["-I",args.toolkit/"templates/runtime"],"audio_route":["-I",TESTS/"route_mock","-pthread","-static"],"pushbuffer_wrap":[host/"nv2a_pb_scan.o"],"controller_bus":[host/"usb_gamepad.o",ROOT/"native/pad_input.c",ROOT/"native/dispatch_gate.c",private_poll,"-I",args.build/"gen","-lxinput"],"dispatch_gate":[ROOT/"native/dispatch_gate.c"]}.get(name,[])
+            extra={"audio_control":["-pthread","-static"],"menu_cancel":["-I",args.toolkit/"templates/runtime"],"audio_route":["-I",TESTS/"route_mock","-pthread","-static"],"pushbuffer_wrap":[host/"nv2a_pb_scan.o"],"controller_bus":[host/"usb_gamepad.o",ROOT/"native/pad_input.c",ROOT/"native/dispatch_gate.c",private_poll,"-I",args.build/"gen","-lxinput"],"dispatch_gate":[ROOT/"native/dispatch_gate.c"],"list_guard":["-I",args.build/"gen",ROOT/"native/title_hooks.c"]}.get(name,[])
             run([args.cc,*flags,TESTS/(name+".c"),*extra,"-o",exe])
             run([exe])
             if name=="controller_bus":
