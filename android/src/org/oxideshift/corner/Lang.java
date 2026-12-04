@@ -125,12 +125,12 @@ final class Lang {
         fr("Controller buttons","Boutons de la manette");
         fr("Privacy","Confidentialité");
         fr("Anonymous player count","Comptage anonyme des joueurs");
-        fr("While the app is open, it tells the project server every 10 minutes that a copy is running: a random "
-                +"install ID, the app and Android versions, the device type (Thor, phone, tablet…), the language and whether the game is running. "
-                +"No name, account, location, model or saves.",
-           "Quand l'application est ouverte, elle signale toutes les 10 minutes au serveur du projet qu'une copie fonctionne : "
+        fr("While the app is open, it tells the project server every 5 minutes that a copy is running: a random "
+                +"install ID, the app and Android versions, the device type (Thor, phone, tablet…), the device's maker and model, the language and whether the game is running. "
+                +"No name, account, location or saves.",
+           "Quand l'application est ouverte, elle signale toutes les 5 minutes au serveur du projet qu'une copie fonctionne : "
                 +"un identifiant d'installation aléatoire, les versions de l'application et d'Android, le type d'appareil (Thor, téléphone, tablette…), "
-                +"la langue et si le jeu tourne. Aucun nom, compte, lieu, modèle ni sauvegarde.");
+                +"la marque et le modèle de l'appareil, la langue et si le jeu tourne. Aucun nom, compte, lieu ni sauvegarde.");
         // Progress bay
         fr("Working","En cours");
         fr("Opening disc file","Ouverture du fichier du disque");
@@ -201,6 +201,11 @@ final class Lang {
         fr("Bring your career?","Importer votre carrière ?");fr("Choose save ZIP","Choisir le ZIP de sauvegarde");fr("Find in folder","Chercher dans un dossier");
         fr("Send crash report?","Envoyer le rapport de plantage ?");fr("Disc import failed","Échec de l'import du disque");
         fr("Send these technical details to the FightNight3OGX project server?","Envoyer ces détails techniques au serveur du projet FightNight3OGX ?");
+        fr("Report a problem","Signaler un problème");fr("What went wrong in the last game?","Qu'est-ce qui n'allait pas dans la dernière partie ?");
+        fr("Sound","Son");fr("Graphics","Graphismes");fr("Controls","Commandes");fr("Speed or stutter","Lenteur ou saccades");
+        fr("Something else","Autre chose");fr("Send problem report?","Envoyer le signalement ?");
+        fr("Send these details about your last game to the FightNight3OGX project server?",
+           "Envoyer ces détails sur votre dernière partie au serveur du projet FightNight3OGX ?");
         fr("Send these diagnostics to the FightNight3OGX project server?","Envoyer ces diagnostics au serveur du projet FightNight3OGX ?");
         fr("Copy details","Copier les détails");fr("More options","Plus d'options");fr("Skip","Ignorer");fr("Send","Envoyer");
         fr("Send report","Envoyer le rapport");fr("Choose another file","Choisir un autre fichier");fr("Prepare game","Préparer le jeu");

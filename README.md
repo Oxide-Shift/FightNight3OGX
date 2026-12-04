@@ -66,22 +66,21 @@ In your career, the scouting report shows the purse, any bonus objective and a t
 
 <p align="center"><img src="docs/screenshots/menus-top-81.jpg" width="860" alt="Achievements and Music menus on the upper screen. Achievements: category tabs with progress meters, an overall 35 percent ring, and award cards with gold rims for earned ones. Music: On during fights switched on, FN3 Expanded off, and EA Trax Open. Rendered on a PC from the app's own screens."></p>
 
-## What's new in Alpha 84.3
+## What's new in Alpha 84.4
+
+- **Game sound that stops for good is restarted.** On an AYN Thor the game's sound (punches, crowd, commentary) once went silent in the middle of a fight and never came back, while EA Trax music kept playing. If Android stops taking the game's sound for more than a second and a half without reporting an error, the app now reopens the sound output, the same way it already recovered from reported errors. The exact cause of that fight's silence is not confirmed yet.
+- **Report a problem.** After a game that ended without a crash, Fight Setup shows **Report a problem**. Pick what went wrong (sound, graphics, controls, speed or something else) and review the same technical details a crash report carries, including the last game log lines, before you choose **Send**. Nothing is sent unless you do.
+- **Player count every 5 minutes** instead of 10, so "open now" is closer to the moment, and it now includes your device's maker and model (for example AYN Thor) so the project can see which devices people play on. It's still anonymous and still off with one switch in Fight Setup → **Privacy**.
+- **Updating:** every disc asks to **Prepare game** once after the update. Only the app's own part is relinked, so it takes seconds; the game itself is not rebuilt. Saves and settings are kept.
+
+## Alpha 84.3
 
 - **Fix for a crash after a fight**, seen on an AYN Thor after a won bout and once before on a phone mid-fight: the game's sound engine could take a sound's fade timers off its list a second time after the sound had been released, and crash on the stale entry. It now skips a timer that is no longer on the list, and does exactly what it did before in every other case.
-- **Updating:** every disc asks to **Prepare game** once after the update (the game code is rebuilt; under two minutes on an AYN Thor, longer on phones). Saves and settings are kept.
 
-## Alpha 84.2
-
-- **A new Fight Setup.** Before you import a disc it shows its own fight bill: a stencil title over a ring corner under copper arena light, with drifting dust and passing light. After import your disc's title art takes over. One big button follows what you need next (Choose disc file, Prepare game, Enter the ring, Resume bout), and before a disc is installed all the settings fold under **Settings**.
-- **Launcher animations** under Advanced graphics: Off, 30 FPS, 60 FPS or Full (your screen's own rate). They rest after 45 seconds without input, and Off draws still frames only.
-- **Real progress while your disc installs and the game is prepared**: the step in plain words, the four build stages, the actual counts (gigabytes copied, functions translated, units compiled), elapsed time, then a **Game ready** stamp.
-- **Français.** Fight Setup follows your device's language (English or French), or pick one under **Settings → Language**. With a European disc the game's own text can be French too (experimental: checked on a PC, not yet on a device). The US disc is English only.
-- **Turn your device sideways**: if Android gives the app a tall window (split screen, pop-up windows, some large screens), a card asks for landscape instead of showing a squeezed game.
-- **One look for every dialog**, controller focus that starts on the safe choice and comes back to where you were, and buttons that stack on narrow phones.
-- **Better reports**: crash reports and the player count include the language, and if Android closes the app to free memory, the next report says what it was doing (Fight Setup, preparing, or a bout).
 <details>
 <summary>Earlier releases</summary>
+
+**Alpha 84.2:** a new Fight Setup with real install and prepare progress; launcher animations (Off, 30, 60 or Full); Français for Fight Setup, and for the game's text with a European disc (experimental); a turn-your-device card for tall windows; one look for every dialog; language and low-memory context in reports.
 
 **Alpha 84.1:** a fix for a crash during fights, most often when a boxer is staggered (the controller driver's background work now takes turns with the game, as on the Xbox).
 
@@ -153,7 +152,7 @@ Fight Setup can restore a renamed dashboard title, edited disc-access or region 
 
 **Crash and import reports** are only sent when you tap **Send**, and you see exactly what's in them first: app version, device model, Android and GPU details, the launcher and game language, the game's last milestone (or, if Android closed the app, what it was doing) and recent log lines with paths and anything like an email address removed. Your disc, filenames and saves never leave the device. **Copy details** copies the same report and **Skip** dismisses it.
 
-**Anonymous player count.** So the project knows roughly how many people play, the app checks in with the project server every 10 minutes while it's open. Each check-in carries a random install ID made on first launch (not linked to your device, Google account or you), the app version, your Android version, the device type the app already shows art for (Thor, RP Duo, RP6, Odin, phone or tablet), the number of screens, the launcher language (English or French), and whether the game is running. Nothing else is sent: no device model, name, location, disc or save data, and the server doesn't store IP addresses. It keeps only when each ID was first and last seen, and forgets IDs not seen for 180 days. Turn it off in Fight Setup → **Privacy**. Reinstalling or clearing app data makes a new ID.
+**Anonymous player count.** So the project knows roughly how many people play, the app checks in with the project server every 5 minutes while it's open. Each check-in carries a random install ID made on first launch (not linked to your device, Google account or you), the app version, your Android version, the device type the app already shows art for (Thor, RP Duo, RP6, Odin, phone or tablet), your device's maker and model name as Android reports it (for example "AYN" and "AYN Thor"; from Alpha 84.4), the number of screens, the launcher language (English or French), and whether the game is running. Nothing else is sent: no name, account, location, disc or save data, and the server doesn't store IP addresses. It keeps only when each ID was first and last seen, and forgets IDs not seen for 180 days. Turn it off in Fight Setup → **Privacy**. Reinstalling or clearing app data makes a new ID.
 
 </details>
 

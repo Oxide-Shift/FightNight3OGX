@@ -33,7 +33,10 @@ final class FightMenu extends LinearLayout {
     private static final java.util.regex.Pattern COUNTS=java.util.regex.Pattern.compile("(\\d+) / (\\d+)");
     private final Button play,disc,save,exportSave,settings,advanced,settingsToggle;
     private final ActionPlate playPlate,discPlate;
-    final Button card,defaultSave,updates;
+    final Button card,defaultSave,updates,problem;
+    /** Set by the activity: a finished game can be reported, and what tapping "Report a problem" does. */
+    boolean problemAvailable;
+    Runnable reportProblem;
     final Switch soundtrack;
     final TextView backupStatus;
     final Button saveFolder;
@@ -117,6 +120,9 @@ final class FightMenu extends LinearLayout {
         disc=action("Choose disc file",pick,discPlate);
         LinearLayout links=new LinearLayout(c);links.setGravity(Gravity.CENTER_VERTICAL);panel.addView(links);
         updates=link("Check for updates",checkUpdates);links.addView(updates,new LayoutParams(-2,dp(46)));
+        // After a game that ended without a crash: tell the project something went wrong (sound, graphics...).
+        problem=link("Report a problem",()->{if(reportProblem!=null)reportProblem.run();});problem.setVisibility(GONE);
+        LayoutParams problemSlot=new LayoutParams(-2,dp(46));problemSlot.leftMargin=dp(8);links.addView(problem,problemSlot);
         links.addView(new View(c),new LayoutParams(0,1,1));
         card=link("Open scorecard",onCard);links.addView(card,new LayoutParams(-2,dp(46)));
         divider(panel,8);
@@ -221,9 +227,9 @@ final class FightMenu extends LinearLayout {
         usage.setChecked(DeviceCheckin.enabled(prefs));
         usage.setOnCheckedChangeListener((button,on)->prefs.edit().putBoolean(DeviceCheckin.SETTING,on).apply());
         privacy.addView(usage);
-        TextView usageNote=label("While the app is open, it tells the project server every 10 minutes that a copy is running: a random "
-                +"install ID, the app and Android versions, the device type (Thor, phone, tablet…), the language and whether the game is running. "
-                +"No name, account, location, model or saves.",13,MUTED);
+        TextView usageNote=label("While the app is open, it tells the project server every 5 minutes that a copy is running: a random "
+                +"install ID, the app and Android versions, the device type (Thor, phone, tablet…), the device's maker and model, the language and whether the game is running. "
+                +"No name, account, location or saves.",13,MUTED);
         usageNote.setPadding(dp(9),0,dp(6),dp(6));privacy.addView(usageNote);
         into=panel;
         settingsToggle.setVisibility(GONE);settingsCaption.setVisibility(GONE);
@@ -589,6 +595,7 @@ final class FightMenu extends LinearLayout {
         pacing.setEnabled(!active);vsync.setEnabled(!active);
         sessionActive=active;renderer.setEnabled(!active);updateGraphics();
         card.setVisibility(hasLower?GONE:VISIBLE);
+        problem.setVisibility(problemAvailable && !busy && !active?VISIBLE:GONE);
     }
     /** The graphics hint is built from fixed pieces; translate each one. */
     private String hintWords(String hint){

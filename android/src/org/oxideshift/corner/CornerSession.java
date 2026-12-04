@@ -501,9 +501,23 @@ public final class CornerSession {
             if(!log.isEmpty()){details.put("log_tail",log);details.put("log_lines",s.tail.size());}
         }
     }
+    /** A session that ended without a crash, kept so the player can send a problem report about it (Alpha 84.4). */
+    static final class Problem {
+        final CrashState state;
+        final String event;
+        final int round,height;
+        final boolean software;
+        Problem(CrashState state,String event,int round,int height,boolean software){
+            this.state=state;this.event=event;this.round=round;this.height=height;this.software=software;
+        }
+    }
+    private Problem problem;
+    synchronized Problem problem(){return problem;}
+    /** Problem kinds a player can pick; the inbox accepts exactly these (crash_inbox.py PROBLEMS). */
+    static final String[] PROBLEMS={"sound","graphics","controls","slow","other"};
     /** Keys introduced by report schema v4; removed when an older inbox only accepts v3. */
     static final String[] V4_FAILURE={"renderer_mode","pipelined_frames","widescreen","in_bout","sleeping","gpu_device_lost",
-            "gpu_init_failed","pace_work_us","pace_gpu_wait_us","soft_targets","gpu_name","gpu_driver","gpu_vendor_id","log_tail","log_lines"};
+            "gpu_init_failed","pace_work_us","pace_gpu_wait_us","soft_targets","gpu_name","gpu_driver","gpu_vendor_id","log_tail","log_lines","problem"};
     static final String[] V4_DEVICE={"app_version_code","firmware_build","security_patch","display_count","lower_display","controllers"};
     interface CrashListener {void stopped(int exit,String pc,String lastEvent,int round,int height,boolean software,CrashState state);}
     private CrashListener crashListener;
@@ -1037,10 +1051,13 @@ public final class CornerSession {
                 if (process != null && process.isAlive()) process.destroyForcibly();
                 if (reason == null || reason.isEmpty()) reason = cancelled ? "Session ended" :
                     exit < -1 ? String.format(Locale.ROOT,"Host exit 0x%08X",exit) : "Host exit " + exit;
+                int round=bout!=null?bout.round:judging!=null?judging.round:0;
                 if(!cancelled && crashListener!=null && (exit>0 || exit< -1)){
-                    int round=bout!=null?bout.round:judging!=null?judging.round:0;
                     CrashState state=new CrashState(this,exit);
                     crashListener.stopped(exit,state.pc,lastEvent,round,renderHeight,software,state);
+                }else if(milestone.ordinal()>=Milestone.GUEST.ordinal()){
+                    // No crash: keep what a crash report would carry, so the player can report a problem they saw.
+                    problem=new Problem(new CrashState(this,0),lastEvent,round,renderHeight,software);
                 }
                 crashListener=null;
                 writeBoot("closed");

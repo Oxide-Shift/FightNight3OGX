@@ -14,13 +14,41 @@ static void output_error(AAudioStream *source,void *user,aaudio_result_t error){
 }
 static AudioRing queue={.prime=PRIME_FRAMES};
 static atomic_int device_xruns, online;
-static atomic_uint clock_recoveries;
+static atomic_uint clock_recoveries, callbacks, stalls;
 static unsigned submitted,old_under,old_drops,old_refills;
+
+#ifdef AUDIO_TEST_CLOCK
+static int64_t test_clock_ms;
+static int64_t audio_clock_ms(void){return test_clock_ms;}
+#else
+#include <time.h>
+static int64_t audio_clock_ms(void){
+    struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return (int64_t)t.tv_sec*1000+t.tv_nsec/1000000;
+}
+#endif
 
 static aaudio_data_callback_result_t render(AAudioStream *source,void *user,void *dest,int32_t frames){
     (void)source;(void)user;
+    atomic_fetch_add_explicit(&callbacks,1,memory_order_relaxed);
     if(frames>0)ring_read(&queue,dest,(unsigned)frames);
     return AAUDIO_CALLBACK_RESULT_CONTINUE;
+}
+
+/* A stream can stop asking for audio without an error callback (seen as game sound going silent for good while the
+ * Java-side music played on). The game keeps mixing, so a stream that takes no callback for STALL_MS while the mixer
+ * writes or drops blocks is reopened like a reported error. Called with output_lock held. */
+enum { STALL_MS=1500 };
+static unsigned seen_callbacks,seen_written;
+static int suspect;
+static int64_t quiet_since;
+static int output_stalled(void){
+    unsigned c=atomic_load(&callbacks),w=atomic_load(&queue.head)+atomic_load(&queue.drops);
+    int64_t now=audio_clock_ms();
+    int producing=w!=seen_written;
+    seen_written=w;
+    if(!stream || sleeping || c!=seen_callbacks || !producing){seen_callbacks=c;suspect=0;return 0;}
+    if(!suspect){suspect=1;quiet_since=now;return 0;}
+    return now-quiet_since>=STALL_MS;
 }
 static int open_output(void){
     if(stream)return 1;
@@ -53,6 +81,7 @@ static void close_output(void){
         stream=NULL;
     }
     atomic_store(&stream_error,AAUDIO_OK);
+    suspect=0;
     /* No callback or producer can now access the sample storage. */
     atomic_store(&queue.tail,atomic_load(&queue.head));
     queue.prime=PRIME_FRAMES;queue.gain=queue.stable=queue.shortCallbacks=queue.crossfade=0;
@@ -83,11 +112,15 @@ void fight_audio_sleep(int value){
 /* Some routes become available shortly after unlock. Retry off the game and
  * audio threads, using the existing foreground heartbeat. */
 void fight_audio_check_route(void){
-    if(!atomic_load(&reopen) && atomic_load(&stream_error)==AAUDIO_OK)return;
     pthread_mutex_lock(&output_lock);
     int error=atomic_load(&stream_error);
     if(stream && error!=AAUDIO_OK){
         fprintf(stderr,"[Fight Night] audio stream error %d; reopening output\n",(int)error);
+        close_output();retry_pings=3;atomic_store(&reopen,1);
+    }else if(output_stalled()){
+        unsigned n=atomic_fetch_add(&stalls,1)+1;
+        printf("FNR3/1 AUDIOSTALL %u\n",n);fflush(stdout);
+        fprintf(stderr,"[Fight Night] audio output took no samples for %d ms; reopening output\n",(int)STALL_MS);
         close_output();retry_pings=3;atomic_store(&reopen,1);
     }
     if(requested && !sleeping && !stream && ++retry_pings>=4){

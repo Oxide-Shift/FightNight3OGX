@@ -170,6 +170,16 @@ class Reports(unittest.TestCase):
                                          details=dict(v4_details,failure=dict(v4_failure,**change))))[0],400)
             self.assertEqual(request("POST","/v4/crashes",dict(v4_report,id=str(uuid.uuid4()),
                                      details=dict(v4_details,device=dict(v4_device,controllers="Matt's pad"))))[0],400)
+            # Player problem report (Alpha 84.4): exit 0 with the kind the player picked; free text and crashes refuse it.
+            problem_failure=dict(v4_failure,problem="sound")
+            problem_failure.pop("signal_from_exit",None)
+            problem_report=dict(v4_report,id=str(uuid.uuid4()),exit=0,details=dict(v4_details,failure=problem_failure))
+            self.assertEqual(request("POST","/v4/crashes",problem_report)[0],201)
+            for bad in (dict(problem_report,id=str(uuid.uuid4()),details=dict(v4_details,failure=dict(problem_failure,problem="it went quiet"))),
+                        dict(problem_report,id=str(uuid.uuid4()),exit=139)):
+                self.assertEqual(request("POST","/v4/crashes",bad)[0],400)
+            old_shape=dict(problem_report,id=str(uuid.uuid4()),details=dict(extended_details,failure=dict(extended_details["failure"],problem="sound")))
+            self.assertEqual(request("POST","/v3/crashes",old_shape)[0],400)  # only v4 knows the field
             import_details=dict(details,failure={})
             for _ in range(2):
                 self.assertEqual(request("POST","/v2/imports",dict(issue,details=import_details))[0],201)
@@ -216,8 +226,9 @@ class Checkins(unittest.TestCase):
             self.assertEqual(request("POST", "/v1/checkin", dict(thor, playing=True))[0], 204)
             phone = dict(thor, id=str(uuid.uuid4()), device="phone", displays=1)
             self.assertEqual(request("POST", "/v1/checkin", phone)[0], 204)
-            # Only the fixed schema: no model names, free text, serials or extra fields.
-            for change in ({"device": "SM-S918B"}, {"model": "Thor"}, {"id": "not-a-uuid"}, {"playing": 1},
+            # Only the fixed schema: plain maker/model names (Alpha 84.4+), no free text, serials or extra fields.
+            for change in ({"device": "SM-S918B"}, {"model": "Thor\nAYN"}, {"maker": "x"*65}, {"serial": "R5CT"},
+                           {"id": "not-a-uuid"}, {"playing": 1},
                            {"displays": 0}, {"version": "free text"}, {"android": 29}, {"version_code": True}):
                 self.assertEqual(request("POST", "/v1/checkin", dict(thor, **change))[0], 400)
             self.assertEqual(request("POST", "/v1/checkin", {k: v for k, v in thor.items() if k != "playing"})[0], 400)
@@ -236,13 +247,23 @@ class Checkins(unittest.TestCase):
                 self.assertEqual(request("POST", "/v1/checkin", dict(phone, id=str(uuid.uuid4()), language=bad))[0], 400)
             rows = json.loads(request("GET", "/v1/devices", auth=server.reader)[1])
             self.assertEqual({r["name"]: r["active_30d"] for r in rows if r["grouping"] == "language"}, {None: 2, "fr": 1})
+            # Maker and model (Alpha 84.4+): grouped by device name; playing_model counts who played on it.
+            named = dict(thor, id=str(uuid.uuid4()), version="84.4.0", version_code=110, maker="AYN", model="AYN Thor", playing=True)
+            self.assertEqual(request("POST", "/v1/checkin", named)[0], 204)
+            self.assertEqual(request("POST", "/v1/checkin", dict(named, id=str(uuid.uuid4()), playing=False))[0], 204)
+            self.assertEqual(request("POST", "/v1/checkin", dict(phone, id=str(uuid.uuid4()), maker="samsung", model="SM-S918B"))[0], 204)
+            rows = json.loads(request("GET", "/v1/devices", auth=server.reader)[1])
+            self.assertEqual({r["name"]: r["active_30d"] for r in rows if r["grouping"] == "model"},
+                             {"AYN AYN Thor": 2, "samsung SM-S918B": 1})
+            self.assertEqual({r["name"]: (r["active_30d"], r["playing_now"]) for r in rows if r["grouping"] == "playing_model"},
+                             {"AYN AYN Thor": (1, 1)})
             # A database from before the column gains it on startup.
             legacy = Path(tmp)/"legacy.sqlite3"
             with closing(sqlite3.connect(legacy)) as db, db:
                 db.execute("""CREATE TABLE devices (id TEXT PRIMARY KEY, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL,
                     last_playing INTEGER, version TEXT, version_code INTEGER, android INTEGER, device TEXT, displays INTEGER)""")
                 inbox.initialize(db)
-                self.assertIn("language", {row[1] for row in db.execute("PRAGMA table_info(devices)")})
+                self.assertTrue({"language", "maker", "model"} <= {row[1] for row in db.execute("PRAGMA table_info(devices)")})
             # Windows and expiry, with a controlled clock.
             now = 2_000_000_000
             path = Path(tmp)/"clock.sqlite3"
@@ -259,6 +280,16 @@ class Checkins(unittest.TestCase):
                              (3, 3, 2, 1, 1, 0))
             inbox.checkin(path, dict(phone, id=str(uuid.uuid4())), now)
             self.assertEqual(inbox.device_rows(path, now)[0]["ever"], 4)
+            # "Open now" follows each install's check-in interval: 10 minutes before FAST_CHECKIN_CODE, 5 from it.
+            fast = dict(phone, version="84.4.0", version_code=inbox.FAST_CHECKIN_CODE)
+            slow_open = dict(phone, id=str(uuid.uuid4()), playing=True)
+            fast_gone = dict(fast, id=str(uuid.uuid4()), playing=True)
+            fast_open = dict(fast, id=str(uuid.uuid4()))
+            inbox.checkin(path, slow_open, now - 12*60)
+            inbox.checkin(path, fast_gone, now - 9*60)
+            inbox.checkin(path, fast_open, now - 7*60)
+            total = inbox.device_rows(path, now)[0]
+            self.assertEqual((total["open_now"], total["playing_now"]), (4, 1))  # 2 earlier + slow_open + fast_open
             with closing(sqlite3.connect(path)) as db:
                 self.assertIsNone(db.execute("SELECT 1 FROM devices WHERE id=?", (old["id"],)).fetchone())
 

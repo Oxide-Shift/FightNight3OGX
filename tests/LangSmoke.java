@@ -36,7 +36,9 @@ final class LangSmoke {
         // Every launcher text the menu shows has French.
         for(String key:new String[]{"FIGHT SETUP","CHOOSE DISC FILE","PREPARE GAME","RESUME BOUT","End session","Check for updates","Settings",
                 "LANGUAGE","Launcher language","Game language","FRAME RATE","GRAPHICS QUALITY","Advanced graphics","Save & sound",
-                "Controller buttons","Privacy","Launcher animations","GAME READY","Compiling the game","TURN YOUR DEVICE","Show setup anyway"})
+                "Controller buttons","Privacy","Launcher animations","GAME READY","Compiling the game","TURN YOUR DEVICE","Show setup anyway",
+                "Report a problem","What went wrong in the last game?","Sound","Graphics","Controls","Speed or stutter","Something else",
+                "Send problem report?","Send these details about your last game to the FightNight3OGX project server?"})
             check(Lang.translated(key),"missing French: "+key);
         System.out.println("Launcher language choice, game language, French lookups and progress wording passed");
     }

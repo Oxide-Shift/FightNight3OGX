@@ -93,6 +93,12 @@ final class CrashReports {
             }catch(org.json.JSONException ignored){}
         }
     }
+    /** A player-reported problem with a session that ended without a crash: exit 0 plus the kind they picked. */
+    void recordProblem(String kind,CornerSession.Problem p,int fps){
+        Map<String,Object> failure=new LinkedHashMap<>(p.state.details);
+        failure.put("problem",kind);
+        recordCrash("game",0,p.state.pc,p.event,p.round,p.height,p.software?"software":"vulkan",p.state,fps,failure);
+    }
     void recordImport(DiscImport attempt,DiscImport.Failure failure){
         try{
             String id=UUID.randomUUID().toString();
@@ -179,6 +185,8 @@ final class CrashReports {
         try{
             JSONObject d=new JSONObject(body);
             boolean importing=d.has("reason");
+            JSONObject failureDetails=d.has("details")?d.getJSONObject("details").optJSONObject("failure"):null;
+            boolean reported=!importing && failureDetails!=null && failureDetails.has("problem");
             String problem=d.optString("display","");
             d.remove("display");
             String context;
@@ -203,8 +211,9 @@ final class CrashReports {
             boolean prepare=importing && d.getInt("reason")==DiscImport.Reason.COMPILER.code;
             // Focus starts on Skip (or the recovery action after a failed import); Send needs a deliberate press.
             GameDialog frame=new GameDialog(activity).focus(AlertDialog.BUTTON_NEGATIVE);if(importing)frame.error();
-            AlertDialog dialog=frame.setTitle(Lang.tr(activity,importing?"Disc import failed":"Send crash report?"))
-                .setMessage((importing?problem+"\n\n"+Lang.tr(activity,"Send these diagnostics to the FightNight3OGX project server?"):Lang.tr(activity,"Send these technical details to the FightNight3OGX project server?"))+"\n\n"+context)
+            AlertDialog dialog=frame.setTitle(Lang.tr(activity,importing?"Disc import failed":reported?"Send problem report?":"Send crash report?"))
+                .setMessage((importing?problem+"\n\n"+Lang.tr(activity,"Send these diagnostics to the FightNight3OGX project server?")
+                        :Lang.tr(activity,reported?"Send these details about your last game to the FightNight3OGX project server?":"Send these technical details to the FightNight3OGX project server?"))+"\n\n"+context)
                 .setNeutralButton(Lang.tr(activity,canVerify?"More options":"Copy details"),null)
                 .setNegativeButton(Lang.tr(activity,importing?(prepare?"Prepare game":"Choose another file"):"Skip"),(a,b)->{
                     store.edit().remove(key).apply();

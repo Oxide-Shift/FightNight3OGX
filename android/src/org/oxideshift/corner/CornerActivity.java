@@ -152,6 +152,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             prefs.edit().remove("save").apply();engine.note="Default save selected";
         },updates::tap);
         menu.displayRouteChanged=this::layout;
+        menu.reportProblem=this::reportProblem;
         menu.languageChanged=this::refresh;
         menu.watch(engine.progress);
         // Player button map applies at once, also while Fight Setup sits over a live bout.
@@ -527,6 +528,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             next.setLanguage(Lang.xbox(Lang.game(prefs,DiscRegion.pal(xbe))));
             next.setVideo(height,quality,menu.renderer.getSelectedItemPosition()==1);
             engine.session=next;engine.note="Starting original Xbox";backups.start(save);
+            checkin.playingSoon();
             new Thread(()->{try{next.run();}finally{
                 backups.finish(save);
                 next.finishedBackup=true;
@@ -627,6 +629,19 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
         if(engine.session!=null){engine.session.onSong(null);engine.session.onMenuSelection(null);engine.session.onFrontChanged(null);}
         if(traxOverlay!=null){traxOverlay.detach();traxOverlay=null;}
         if(achievementDisplay!=null){achievementDisplay.close();achievementDisplay=null;}
+    }
+    /** The last game that ended without a crash and has already been turned into a report (the link then hides). */
+    private CornerSession.Problem reportedProblem;
+    private void reportProblem(){
+        CornerSession current=engine.session;
+        CornerSession.Problem last=current==null || active()?null:current.problem();
+        if(last==null || last==reportedProblem)return;
+        String[] labels={tr("Sound"),tr("Graphics"),tr("Controls"),tr("Speed or stutter"),tr("Something else")};
+        new GameDialog(this).setTitle(tr("What went wrong in the last game?")).setItems(labels,(dialog,which)->{
+            reportedProblem=last;
+            crashReports.recordProblem(CornerSession.PROBLEMS[which],last,DisplayCadence.target(menu.pacing.index()));
+            refresh();
+        }).show();
     }
     private void showCard(){
         if(viewingGame||presentation!=null)return;
@@ -934,6 +949,8 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             info="Session ended".equals(String.valueOf(data.get("reason")))?"Session ended":"Session ended \u00b7 "+data.get("reason");
         if(!startupIssue.isEmpty() && !engine.importing)info=startupIssue;
         if(!viewingGame){
+            CornerSession.Problem lastGame=session==null || live?null:session.problem();
+            menu.problemAvailable=lastGame!=null && lastGame!=reportedProblem;
             menu.showBuildProgress(info,engine.importing?engine.buildStarted:0);
             menu.setKeepScreenOn(engine.importing && engine.buildStarted!=0);
             menu.showState(info,ready,engine.importing || updates.installing(),live,host.canExecute() || !startupIssue.isEmpty(),!prefs.getString("save","").isEmpty(),presentation!=null,

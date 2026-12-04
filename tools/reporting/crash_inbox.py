@@ -28,9 +28,16 @@ CHECKIN_FIELDS = {"id", "version", "version_code", "android", "device", "display
 DEVICE_TYPES = {"thor", "duo", "rp6", "odin", "phone", "tablet"}
 # Launcher language (Alpha 84.2+): optional, so earlier apps keep checking in. Only the two the launcher speaks.
 LANGUAGES = {"en", "fr"}
+# Device maker and model (Alpha 84.4+, owner 2026-12-04): Build.MANUFACTURER / Build.MODEL cut to these characters.
+CHECKIN_OPTIONAL = {"language", "maker", "model"}
+DEVICE_NAME = r"[A-Za-z0-9 ()._+-]{1,64}"
 CHECKIN_KEEP_DAYS = 180
 CHECKIN_MAX_DEVICES = 500000
-NOW_SECONDS = 15*60  # the app checks in every 10 minutes while open
+NOW_SECONDS = 15*60  # apps before FAST_CHECKIN_CODE check in every 10 minutes while open
+NOW_SECONDS_FAST = 8*60  # from FAST_CHECKIN_CODE the app checks in every 5 minutes (DeviceCheckin.INTERVAL_MS)
+FAST_CHECKIN_CODE = 110
+# Player problem reports (Alpha 84.4+): a game report with exit 0 and the kind of problem the player picked.
+PROBLEMS = {"sound", "graphics", "controls", "slow", "other"}
 
 # Each optional field has a defined type and range. Partial imports have only the observations reached so far.
 def log_tail_ok(value):
@@ -81,6 +88,8 @@ def validate_details(details, importing, report, extended=False, v4=False):
                                soft_targets=r"format=[0-9]{1,9} front=[0-9]{1,9} conflict=[0-9]{1,9} depth=[0-9]{1,9}",
                                gpu_name=label, gpu_driver=r"[0-9.]{1,24}", gpu_vendor_id=r"[0-9a-f]{1,8}",
                                log_tail=log_tail_ok, log_lines=(1,40))
+                if report["exit"] == 0:
+                    failure.update(problem=PROBLEMS)
         else:
             failure.update(android_exit_reason=(0,255), importance=(0,10000), process_pss_kib=size, process_rss_kib=size)
             # Breadcrumb (Alpha 84.2+): what the app was doing just before Android ended it, and its children's memory.
@@ -161,8 +170,11 @@ def validate(report, importing=False):
 
 
 def validate_checkin(report):
-    if not isinstance(report, dict) or set(report) not in (CHECKIN_FIELDS, CHECKIN_FIELDS | {"language"}):
+    if not isinstance(report, dict) or not CHECKIN_FIELDS <= set(report) <= CHECKIN_FIELDS | CHECKIN_OPTIONAL:
         raise ValueError("schema")
+    for name in ("maker", "model"):
+        if name in report and (not isinstance(report[name], str) or not re.fullmatch(DEVICE_NAME, report[name])):
+            raise ValueError(name)
     if not isinstance(report["id"], str) or str(uuid.UUID(report["id"], version=4)) != report["id"]:
         raise ValueError("id")
     if not isinstance(report["version"], str) or not re.fullmatch(
@@ -183,27 +195,31 @@ def checkin(path, report, now=None):
     validate_checkin(report)
     now = int(time.time()) if now is None else now
     playing = now if report["playing"] else None
-    report = dict(report, language=report.get("language"))
+    report = dict(report, language=report.get("language"), maker=report.get("maker"), model=report.get("model"))
     with closing(sqlite3.connect(path, timeout=3)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         db.execute("DELETE FROM devices WHERE last_seen < ?", (now - CHECKIN_KEEP_DAYS*86400,))
         known = db.execute("SELECT 1 FROM devices WHERE id=?", (report["id"],)).fetchone()
         if not known and db.execute("SELECT COUNT(*) FROM devices").fetchone()[0] >= CHECKIN_MAX_DEVICES:
             raise OverflowError("device table full")
-        db.execute("""INSERT INTO devices (id,first_seen,last_seen,last_playing,version,version_code,android,device,displays,language)
-            VALUES (:id,:now,:now,:playing,:version,:version_code,:android,:device,:displays,:language)
+        db.execute("""INSERT INTO devices (id,first_seen,last_seen,last_playing,version,version_code,android,device,displays,language,maker,model)
+            VALUES (:id,:now,:now,:playing,:version,:version_code,:android,:device,:displays,:language,:maker,:model)
             ON CONFLICT(id) DO UPDATE SET last_seen=:now, last_playing=coalesce(:playing,last_playing),
-              version=:version, version_code=:version_code, android=:android, device=:device, displays=:displays, language=coalesce(:language,language)""",
+              version=:version, version_code=:version_code, android=:android, device=:device, displays=:displays,
+              language=coalesce(:language,language), maker=coalesce(:maker,maker), model=coalesce(:model,model)""",
                    dict(report, now=now, playing=playing))
 
 
 def device_rows(path, now=None):
     """Unique installs: ever (kept 180 days), active in the last 30/7/1 days, open now, and playing now."""
     now = int(time.time()) if now is None else now
-    windows = dict(d30=now-30*86400, d7=now-7*86400, d1=now-86400, now=now-NOW_SECONDS)
-    counts = """count(*) AS ever, sum(last_seen>=:d30) AS active_30d, sum(last_seen>=:d7) AS active_7d,
-        sum(last_seen>=:d1) AS active_24h, sum(last_seen>=:now) AS open_now,
-        sum(coalesce(last_playing,0)>=:now) AS playing_now, sum(first_seen>=:d7) AS new_7d"""
+    windows = dict(d30=now-30*86400, d7=now-7*86400, d1=now-86400, now=now-NOW_SECONDS, fast=now-NOW_SECONDS_FAST,
+                   fast_code=FAST_CHECKIN_CODE)
+    # "Now" follows each install's own check-in interval, so older apps are not undercounted.
+    since = "(CASE WHEN coalesce(version_code,0)>=:fast_code THEN :fast ELSE :now END)"
+    counts = f"""count(*) AS ever, sum(last_seen>=:d30) AS active_30d, sum(last_seen>=:d7) AS active_7d,
+        sum(last_seen>=:d1) AS active_24h, sum(last_seen>={since}) AS open_now,
+        sum(coalesce(last_playing,0)>={since}) AS playing_now, sum(first_seen>=:d7) AS new_7d"""
     with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True)) as db:
         db.row_factory = sqlite3.Row
         rows = [dict(row) for row in db.execute(f"SELECT 'all' AS grouping, 'all' AS name, {counts} FROM devices", windows)]
@@ -211,6 +227,19 @@ def device_rows(path, now=None):
             rows += [dict(row) for row in db.execute(
                 f"SELECT '{column}' AS grouping, {column} AS name, {counts} FROM devices WHERE last_seen>=:d30 "
                 f"GROUP BY {column} ORDER BY active_30d DESC, name", windows)]
+        # Which devices by name (Alpha 84.4+ sends maker and model): "model" counts installs seen in 30 days;
+        # "playing_model" counts installs that played in 30 days, by last_playing, with the live playing_now first.
+        rows += [dict(row) for row in db.execute(
+            f"SELECT 'model' AS grouping, maker || ' ' || model AS name, {counts} FROM devices WHERE last_seen>=:d30 "
+            f"AND model IS NOT NULL GROUP BY maker, model ORDER BY active_30d DESC, name", windows)]
+        played = f"""count(*) AS ever, coalesce(sum(last_playing>=:d30),0) AS active_30d,
+            coalesce(sum(last_playing>=:d7),0) AS active_7d, coalesce(sum(last_playing>=:d1),0) AS active_24h,
+            coalesce(sum(last_seen>={since}),0) AS open_now, coalesce(sum(last_playing>={since}),0) AS playing_now,
+            coalesce(sum(first_seen>=:d7),0) AS new_7d"""
+        rows += [dict(row) for row in db.execute(
+            f"SELECT 'playing_model' AS grouping, maker || ' ' || model AS name, {played} FROM devices "
+            f"WHERE model IS NOT NULL AND last_playing>=:d30 GROUP BY maker, model "
+            f"ORDER BY playing_now DESC, active_24h DESC, name", windows)]
         return rows
 
 
@@ -232,8 +261,10 @@ def initialize(db):
         id TEXT PRIMARY KEY, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, last_playing INTEGER,
         version TEXT, version_code INTEGER, android INTEGER, device TEXT, displays INTEGER)""")
     db.execute("CREATE INDEX IF NOT EXISTS devices_last_seen ON devices(last_seen)")
-    if "language" not in {row[1] for row in db.execute("PRAGMA table_info(devices)")}:
-        db.execute("ALTER TABLE devices ADD COLUMN language TEXT")
+    have = {row[1] for row in db.execute("PRAGMA table_info(devices)")}
+    for column in ("language", "maker", "model"):   # added later; older rows have none
+        if column not in have:
+            db.execute(f"ALTER TABLE devices ADD COLUMN {column} TEXT")
 
 
 def accept(path, report, importing=False, detailed=False, rich=False, extended=False, v4=False):
