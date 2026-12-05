@@ -517,7 +517,7 @@ public final class CornerSession {
     static final String[] PROBLEMS={"sound","graphics","controls","slow","other"};
     /** Keys introduced by report schema v4; removed when an older inbox only accepts v3. */
     static final String[] V4_FAILURE={"renderer_mode","pipelined_frames","widescreen","in_bout","sleeping","gpu_device_lost",
-            "gpu_init_failed","pace_work_us","pace_gpu_wait_us","soft_targets","gpu_name","gpu_driver","gpu_vendor_id","log_tail","log_lines","problem"};
+            "gpu_init_failed","pace_work_us","pace_gpu_wait_us","soft_targets","gpu_name","gpu_driver","gpu_vendor_id","log_tail","log_lines","problem","note"};
     static final String[] V4_DEVICE={"app_version_code","firmware_build","security_patch","display_count","lower_display","controllers"};
     interface CrashListener {void stopped(int exit,String pc,String lastEvent,int round,int height,boolean software,CrashState state);}
     private CrashListener crashListener;
@@ -536,7 +536,9 @@ public final class CornerSession {
     private String gpuName,gpuDriver,gpuVendor,softTargets;
     private int paceWork=-1,paceWait=-1;
     synchronized void line(String line) throws IOException {
-        tail.add(line);
+        // Heartbeat replies (about one a second) filled half the 40-line report tail and pushed out the lines that
+        // explain a problem (84.4 reports, 2026-12-05); they carry nothing a report needs.
+        if(!line.startsWith("FNR3/1 PONG"))tail.add(line);
         if(line.startsWith("[VKR] device: ")){
             Matcher g=GPU_LINE.matcher(line);
             if(g.matches()){gpuName=g.group(1);gpuDriver=g.group(2);gpuVendor=g.group(3)==null?null:g.group(3).toLowerCase(Locale.ROOT);}

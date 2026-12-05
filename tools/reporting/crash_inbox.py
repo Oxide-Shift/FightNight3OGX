@@ -38,6 +38,13 @@ NOW_SECONDS_FAST = 8*60  # from FAST_CHECKIN_CODE the app checks in every 5 minu
 FAST_CHECKIN_CODE = 110
 # Player problem reports (Alpha 84.4+): a game report with exit 0 and the kind of problem the player picked.
 PROBLEMS = {"sound", "graphics", "controls", "slow", "other"}
+# The player's optional note on a problem report (Alpha 84.5+, owner 2026-12-05): one line of printable text, any
+# language, at most NOTE_CHARS (CrashReports.NOTE_CHARS). The app removes e-mail addresses, links and phone numbers.
+NOTE_CHARS = 280
+
+
+def note_ok(value):
+    return isinstance(value, str) and 0 < len(value) <= NOTE_CHARS and value == value.strip() and value.isprintable()
 
 # Each optional field has a defined type and range. Partial imports have only the observations reached so far.
 def log_tail_ok(value):
@@ -89,7 +96,9 @@ def validate_details(details, importing, report, extended=False, v4=False):
                                gpu_name=label, gpu_driver=r"[0-9.]{1,24}", gpu_vendor_id=r"[0-9a-f]{1,8}",
                                log_tail=log_tail_ok, log_lines=(1,40))
                 if report["exit"] == 0:
-                    failure.update(problem=PROBLEMS)
+                    failure.update(problem=PROBLEMS, note=note_ok)
+                    if "note" in details.get("failure", {}) and "problem" not in details["failure"]:
+                        raise ValueError("note")
         else:
             failure.update(android_exit_reason=(0,255), importance=(0,10000), process_pss_kib=size, process_rss_kib=size)
             # Breadcrumb (Alpha 84.2+): what the app was doing just before Android ended it, and its children's memory.

@@ -113,6 +113,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             catch(IOException e){android.util.Log.i("FightNight","Interrupted import cleanup will retry",e);}
         },"Fight Night import cleanup").start();
         crashReports=new CrashReports(this);
+        review=new ReviewPrompt(this);
         checkin=new DeviceCheckin(this,prefs,this::active);
         backups=SaveBackups.get(this);
         if(!active() && !backups.selectionPending())backups.snapshot(saves());
@@ -637,11 +638,34 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
         CornerSession.Problem last=current==null || active()?null:current.problem();
         if(last==null || last==reportedProblem)return;
         String[] labels={tr("Sound"),tr("Graphics"),tr("Controls"),tr("Speed or stutter"),tr("Something else")};
-        new GameDialog(this).setTitle(tr("What went wrong in the last game?")).setItems(labels,(dialog,which)->{
-            reportedProblem=last;
-            crashReports.recordProblem(CornerSession.PROBLEMS[which],last,DisplayCadence.target(menu.pacing.index()));
-            refresh();
-        }).show();
+        new GameDialog(this).setTitle(tr("What went wrong in the last game?")).setItems(labels,(dialog,which)->
+                askProblemNote(last,CornerSession.PROBLEMS[which])).show();
+    }
+    /** Optional: the player's own words about the problem (Alpha 84.5). Skipping sends the report without one;
+     *  either way the usual consent dialog follows, showing the note before anything is sent. */
+    private void askProblemNote(CornerSession.Problem last,String kind){
+        float d=getResources().getDisplayMetrics().density;
+        android.widget.EditText note=new android.widget.EditText(this);
+        note.setHint(tr("What happened? For example: the punches and crowd went quiet in round 3."));
+        note.setMinLines(2);note.setMaxLines(4);note.setGravity(android.view.Gravity.TOP|android.view.Gravity.START);
+        note.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                |android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        note.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(CrashReports.NOTE_CHARS)});
+        note.setTextColor(0xFFF1E7D4);note.setHintTextColor(0xFF9C9182);note.setTextSize(16);
+        android.widget.FrameLayout box=new android.widget.FrameLayout(this);
+        int side=Math.round(20*d);box.setPadding(side,Math.round(4*d),side,0);box.addView(note);
+        new GameDialog(this).focus(AlertDialog.BUTTON_POSITIVE)
+                .setTitle(tr("Tell us what happened (optional)"))
+                .setMessage(tr("A few words help find the problem. Please don't include your name, e-mail or other personal details."))
+                .setView(box)
+                .setNegativeButton(tr("Skip note"),(dialog,which)->finishProblem(last,kind,""))
+                .setPositiveButton(tr("Continue"),(dialog,which)->finishProblem(last,kind,note.getText().toString()))
+                .show();
+    }
+    private void finishProblem(CornerSession.Problem last,String kind,String note){
+        reportedProblem=last;
+        crashReports.recordProblem(kind,note,last,DisplayCadence.target(menu.pacing.index()));
+        refresh();
     }
     private void showCard(){
         if(viewingGame||presentation!=null)return;
@@ -996,14 +1020,32 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             // Honor any restore that was already requested before offering a new folder.
             if(!crashReports.showing() && (backups.selectionPending() || (ready && !needsGamePreparation())))
                 offerBackupFolder();
+            // After a game: maybe ask for a Recompa review, once per ended session and never over another dialog.
+            if(session!=null && session!=reviewedAfter && !crashReports.showing()){
+                reviewedAfter=session;
+                main.postDelayed(()->{
+                    if(hasWindowFocus() && !viewingGame && !active() && !crashReports.showing() && !isFinishing() && !isDestroyed())
+                        review.maybeShow(this);
+                },1500);
+            }
         }
         if(local==null)return;
         String json=new JSONObject(data).toString();
         if(!json.equals(lastJson)){lastJson=json;WebView v=local;if(v!=null)v.evaluateJavascript("window.cornerUpdate && window.cornerUpdate("+json+")",null);}
     }
     private final Runnable tick=new Runnable(){
-        public void run(){if(awake){refresh();main.postDelayed(this,750);}}
+        public void run(){
+            long now=android.os.SystemClock.uptimeMillis();
+            // Play time for the Recompa review ask: only while a game is on screen and the device is awake.
+            if(awake && viewingGame && active() && review!=null)review.played(now-lastTickAt);
+            lastTickAt=now;
+            if(awake){refresh();main.postDelayed(this,750);}
+        }
     };
+    private ReviewPrompt review;
+    private long lastTickAt;
+    /** The ended session the review ask was last considered after, so it is checked once per game. */
+    private CornerSession reviewedAfter;
     private void syncPower(){
         Display display=getDisplay();
         int state=display==null?Display.STATE_UNKNOWN:display.getState();
@@ -1048,7 +1090,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
     @Override protected void onResume(){super.onResume();resumed=true;syncPower();}
     @Override protected void onPause(){resumed=false;syncPower();super.onPause();}
     @Override protected void onStop(){
-        foreground=false;syncPower();unregisterReceiver(powerEvents);checkin.stop();
+        foreground=false;syncPower();unregisterReceiver(powerEvents);checkin.stop();review.flush();
         if(sensors!=null)sensors.unregisterListener(hinge);
         inputs.unregisterInputDeviceListener(this);displays.unregisterDisplayListener(this);closeLower();super.onStop();
     }

@@ -93,10 +93,29 @@ final class CrashReports {
             }catch(org.json.JSONException ignored){}
         }
     }
-    /** A player-reported problem with a session that ended without a crash: exit 0 plus the kind they picked. */
-    void recordProblem(String kind,CornerSession.Problem p,int fps){
+    /** Longest player note the inbox accepts (crash_inbox.py NOTE_CHARS). */
+    static final int NOTE_CHARS=280;
+    private static final java.util.regex.Pattern NOTE_LINK=java.util.regex.Pattern.compile("(?i)\\b(?:https?://|www\\.)\\S+");
+    private static final java.util.regex.Pattern NOTE_NUMBER=java.util.regex.Pattern.compile("\\+?\\d[\\d ().-]{6,}\\d");
+    /** The player's own words, made safe to store: one line, no control characters, no e-mail addresses, links or
+     *  phone-number-like digit runs, at most NOTE_CHARS. Empty when nothing is left. */
+    static String cleanNote(String raw){
+        if(raw==null)return "";
+        String s=raw.replaceAll("[\\p{Cntrl}\\u2028\\u2029]"," ");
+        s=s.replaceAll("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}","<email>");
+        s=NOTE_LINK.matcher(s).replaceAll("<link>");
+        s=NOTE_NUMBER.matcher(s).replaceAll("<number>");
+        s=s.replaceAll("\\s+"," ").trim();
+        if(s.length()>NOTE_CHARS)s=s.substring(0,NOTE_CHARS).trim();
+        return s;
+    }
+    /** A player-reported problem with a session that ended without a crash: exit 0, the kind they picked and,
+     *  if they wrote one, their note (Alpha 84.5). */
+    void recordProblem(String kind,String note,CornerSession.Problem p,int fps){
         Map<String,Object> failure=new LinkedHashMap<>(p.state.details);
         failure.put("problem",kind);
+        String clean=cleanNote(note);
+        if(!clean.isEmpty())failure.put("note",clean);
         recordCrash("game",0,p.state.pc,p.event,p.round,p.height,p.software?"software":"vulkan",p.state,fps,failure);
     }
     void recordImport(DiscImport attempt,DiscImport.Failure failure){

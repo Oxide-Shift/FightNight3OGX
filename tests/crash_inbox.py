@@ -178,6 +178,18 @@ class Reports(unittest.TestCase):
             for bad in (dict(problem_report,id=str(uuid.uuid4()),details=dict(v4_details,failure=dict(problem_failure,problem="it went quiet"))),
                         dict(problem_report,id=str(uuid.uuid4()),exit=139)):
                 self.assertEqual(request("POST","/v4/crashes",bad)[0],400)
+            # The player's optional note (Alpha 84.5): one printable line, any language, 280 characters at most.
+            for good in ("The crowd and punches went quiet in round 3", "Plus de son au round 2, la musique continuait", "x"*280):
+                self.assertEqual(request("POST","/v4/crashes",dict(problem_report,id=str(uuid.uuid4()),
+                                 details=dict(v4_details,failure=dict(problem_failure,note=good))))[0],201)
+            for bad in ("x"*281, "line one\nline two", " padded ", "", 5):
+                self.assertEqual(request("POST","/v4/crashes",dict(problem_report,id=str(uuid.uuid4()),
+                                 details=dict(v4_details,failure=dict(problem_failure,note=bad))))[0],400)
+            no_kind={k: v for k, v in problem_failure.items() if k != "problem"}
+            self.assertEqual(request("POST","/v4/crashes",dict(problem_report,id=str(uuid.uuid4()),
+                             details=dict(v4_details,failure=dict(no_kind,note="sound stopped"))))[0],400)
+            self.assertEqual(request("POST","/v4/crashes",dict(problem_report,id=str(uuid.uuid4()),exit=139,
+                             details=dict(v4_details,failure=dict(v4_failure,note="sound stopped"))))[0],400)
             old_shape=dict(problem_report,id=str(uuid.uuid4()),details=dict(extended_details,failure=dict(extended_details["failure"],problem="sound")))
             self.assertEqual(request("POST","/v3/crashes",old_shape)[0],400)  # only v4 knows the field
             import_details=dict(details,failure={})

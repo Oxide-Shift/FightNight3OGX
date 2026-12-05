@@ -204,6 +204,16 @@ final class Lang {
         fr("Report a problem","Signaler un problème");fr("What went wrong in the last game?","Qu'est-ce qui n'allait pas dans la dernière partie ?");
         fr("Sound","Son");fr("Graphics","Graphismes");fr("Controls","Commandes");fr("Speed or stutter","Lenteur ou saccades");
         fr("Something else","Autre chose");fr("Send problem report?","Envoyer le signalement ?");
+        fr("Tell us what happened (optional)","Dites-nous ce qui s'est passé (facultatif)");
+        fr("A few words help find the problem. Please don't include your name, e-mail or other personal details.",
+           "Quelques mots aident à trouver le problème. N'indiquez pas votre nom, votre e-mail ni d'autres informations personnelles.");
+        fr("What happened? For example: the punches and crowd went quiet in round 3.",
+           "Que s'est-il passé ? Par exemple : les coups et le public se sont tus au round 3.");
+        fr("Skip note","Pas de note");fr("Continue","Continuer");fr("Your note","Votre note");
+        fr("Enjoying Fight Night Round 3 OGX?","Vous aimez Fight Night Round 3 OGX ?");
+        fr("A short review on Recompa helps other players find this port. It takes a minute and opens in your browser.",
+           "Un petit avis sur Recompa aide d'autres joueurs à trouver ce portage. Cela prend une minute et s'ouvre dans votre navigateur.");
+        fr("Leave a review","Laisser un avis");fr("Not now","Plus tard");fr("Don't ask again","Ne plus demander");
         fr("Send these details about your last game to the FightNight3OGX project server?",
            "Envoyer ces détails sur votre dernière partie au serveur du projet FightNight3OGX ?");
         fr("Send these diagnostics to the FightNight3OGX project server?","Envoyer ces diagnostics au serveur du projet FightNight3OGX ?");

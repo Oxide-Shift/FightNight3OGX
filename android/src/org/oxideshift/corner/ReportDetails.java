@@ -117,11 +117,13 @@ final class ReportDetails {
             List<String> keys=new ArrayList<>();for(Iterator<String> i=item.keys();i.hasNext();)keys.add(i.next());
             Collections.sort(keys);
             for(String key:keys){
-                if(key.equals("log_tail"))continue;   // shown as its own section below
+                if(key.equals("log_tail") || key.equals("note"))continue;   // shown as their own sections below
                 text.append('\n').append(key.replace('_',' ')).append("  ").append(item.get(key));
             }
         }
         JSONObject failure=details.optJSONObject("failure");
+        if(failure!=null && failure.has("note"))
+            text.append("\n\nYour note\n").append(failure.getString("note"));
         if(failure!=null && failure.has("log_tail"))
             text.append("\n\nLast game log lines (storage paths removed)\n").append(failure.getString("log_tail"));
         return text.toString();

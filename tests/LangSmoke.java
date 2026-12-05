@@ -38,7 +38,12 @@ final class LangSmoke {
                 "LANGUAGE","Launcher language","Game language","FRAME RATE","GRAPHICS QUALITY","Advanced graphics","Save & sound",
                 "Controller buttons","Privacy","Launcher animations","GAME READY","Compiling the game","TURN YOUR DEVICE","Show setup anyway",
                 "Report a problem","What went wrong in the last game?","Sound","Graphics","Controls","Speed or stutter","Something else",
-                "Send problem report?","Send these details about your last game to the FightNight3OGX project server?"})
+                "Send problem report?","Send these details about your last game to the FightNight3OGX project server?",
+                "Tell us what happened (optional)","Skip note","Continue",
+                "A few words help find the problem. Please don't include your name, e-mail or other personal details.",
+                "What happened? For example: the punches and crowd went quiet in round 3.",
+                "Enjoying Fight Night Round 3 OGX?","Leave a review","Not now","Don't ask again",
+                "A short review on Recompa helps other players find this port. It takes a minute and opens in your browser."})
             check(Lang.translated(key),"missing French: "+key);
         System.out.println("Launcher language choice, game language, French lookups and progress wording passed");
     }
