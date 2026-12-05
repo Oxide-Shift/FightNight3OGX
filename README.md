@@ -70,7 +70,7 @@ In your career, the scouting report shows the purse, any bonus objective and a t
 
 - **Tell us what happened.** After you pick what went wrong in **Report a problem**, you can add a short note in your own words (one line, up to 280 characters), or skip it. The note appears in the details you review before choosing **Send**. E-mail addresses, links and phone numbers are removed before it is saved.
 - **More useful reports.** The game log lines in a report no longer include the app's once-a-second heartbeat, so they cover more of what happened before the problem.
-- **A review request, once.** After three hours of play, Fight Setup asks once whether you would review the port on Recompa (**Leave a review** opens the page in your browser). **Not now** asks one more time after another ten hours; **Don't ask again** stops it. Nothing is sent.
+- **A rating request, once.** After three hours of play, Fight Setup asks once whether you would rate the port on Recompa: stars, plus how it runs on your device (Perfect, Playable with issues or Doesn't work). **Rate it on Recompa** opens the page in your browser. **Not now** asks one more time after another ten hours; **Don't ask again** stops it. Nothing is sent.
 - **Updating:** install over Alpha 84.4. No **Prepare game** this time; the game stays as it is.
 
 ## Alpha 84.4

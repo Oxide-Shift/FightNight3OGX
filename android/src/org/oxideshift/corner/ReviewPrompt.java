@@ -7,9 +7,10 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 
 /**
- * Asks a player who has spent real time in the game to review the port on Recompa (owner, 2026-12-05). Counts only
- * time with the game on screen and the device awake. First ask after FIRST_MS of play; "Not now" asks once more after
- * another AGAIN_MS; "Leave a review" or "Don't ask again" ends it. Shown only in Fight Setup after a game, never over
+ * Asks a player who has spent real time in the game to rate the port on Recompa (owner, 2026-12-05): a star rating and
+ * a "How it runs" report for their device (Perfect / Playable with issues / Doesn't work), not a written review. Counts
+ * only time with the game on screen and the device awake. First ask after FIRST_MS of play; "Not now" asks once more
+ * after another AGAIN_MS; "Rate it on Recompa" or "Don't ask again" ends it. Shown only in Fight Setup after a game, never over
  * another dialog. Nothing is sent anywhere: the link opens in the player's browser.
  */
 final class ReviewPrompt {
@@ -47,8 +48,8 @@ final class ReviewPrompt {
         store.edit().putLong(ASKED_AT,played).putInt(ASKS,store.getInt(ASKS,0)+1).apply();
         new GameDialog(activity).focus(AlertDialog.BUTTON_POSITIVE)
                 .setTitle(Lang.tr(activity,"Enjoying Fight Night Round 3 OGX?"))
-                .setMessage(Lang.tr(activity,"A short review on Recompa helps other players find this port. It takes a minute and opens in your browser."))
-                .setPositiveButton(Lang.tr(activity,"Leave a review"),(d,w)->{
+                .setMessage(Lang.tr(activity,"Rate it on Recompa: give it stars and say how it runs on your device (Perfect, Playable with issues or Doesn't work). It takes a few seconds and opens in your browser."))
+                .setPositiveButton(Lang.tr(activity,"Rate it on Recompa"),(d,w)->{
                     store.edit().putBoolean(DONE,true).apply();
                     try{activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(URL)));}
                     catch(android.content.ActivityNotFoundException ignored){}

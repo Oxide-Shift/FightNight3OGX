@@ -42,8 +42,8 @@ final class LangSmoke {
                 "Tell us what happened (optional)","Skip note","Continue",
                 "A few words help find the problem. Please don't include your name, e-mail or other personal details.",
                 "What happened? For example: the punches and crowd went quiet in round 3.",
-                "Enjoying Fight Night Round 3 OGX?","Leave a review","Not now","Don't ask again",
-                "A short review on Recompa helps other players find this port. It takes a minute and opens in your browser."})
+                "Enjoying Fight Night Round 3 OGX?","Rate it on Recompa","Not now","Don't ask again",
+                "Rate it on Recompa: give it stars and say how it runs on your device (Perfect, Playable with issues or Doesn't work). It takes a few seconds and opens in your browser."})
             check(Lang.translated(key),"missing French: "+key);
         System.out.println("Launcher language choice, game language, French lookups and progress wording passed");
     }

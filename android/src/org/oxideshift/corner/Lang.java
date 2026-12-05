@@ -211,9 +211,9 @@ final class Lang {
            "Que s'est-il passé ? Par exemple : les coups et le public se sont tus au round 3.");
         fr("Skip note","Pas de note");fr("Continue","Continuer");fr("Your note","Votre note");
         fr("Enjoying Fight Night Round 3 OGX?","Vous aimez Fight Night Round 3 OGX ?");
-        fr("A short review on Recompa helps other players find this port. It takes a minute and opens in your browser.",
-           "Un petit avis sur Recompa aide d'autres joueurs à trouver ce portage. Cela prend une minute et s'ouvre dans votre navigateur.");
-        fr("Leave a review","Laisser un avis");fr("Not now","Plus tard");fr("Don't ask again","Ne plus demander");
+        fr("Rate it on Recompa: give it stars and say how it runs on your device (Perfect, Playable with issues or Doesn't work). It takes a few seconds and opens in your browser.",
+           "Notez-le sur Recompa : donnez-lui des étoiles et dites comment il tourne sur votre appareil (Perfect, Playable with issues ou Doesn't work). Cela prend quelques secondes et s'ouvre dans votre navigateur.");
+        fr("Rate it on Recompa","Noter sur Recompa");fr("Not now","Plus tard");fr("Don't ask again","Ne plus demander");
         fr("Send these details about your last game to the FightNight3OGX project server?",
            "Envoyer ces détails sur votre dernière partie au serveur du projet FightNight3OGX ?");
         fr("Send these diagnostics to the FightNight3OGX project server?","Envoyer ces diagnostics au serveur du projet FightNight3OGX ?");
