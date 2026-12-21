@@ -17,7 +17,9 @@ import java.util.*;
 
 /** Reports stay on this device until the player consents to that individual report. */
 final class CrashReports {
-    static final String BASE="https://195.58.58.124:18443/";
+    /** The project server, tried in order: the domain (new server, Alpha 84.6) first, then the old address, so reports
+     *  still arrive while either one is down. crash-inbox.pem holds both servers' certificates. */
+    static final String[] BASES={"https://fn3.oxideshift.com:18443/","https://195.58.58.124:18443/"};
     private final Activity activity;
     private final SharedPreferences store;
     private final String version;
@@ -171,14 +173,37 @@ final class CrashReports {
         return out;
     }
     private static javax.net.ssl.SSLSocketFactory inboxTls;
-    private HttpURLConnection open(String path)throws IOException{return openInbox(activity,path);}
-    /** A connection to the project server that trusts only its bundled certificate (also used by DeviceCheckin). */
-    static synchronized HttpURLConnection openInbox(Context context,String path)throws IOException{
-        HttpURLConnection connection=(HttpURLConnection)new URL(BASE+path).openConnection();
+    /** POSTs a JSON body to the project server (also used by DeviceCheckin): each address in BASES in turn until one
+     *  answers as the inbox. Returns its HTTP status, -1 when only something other than the inbox answered, and
+     *  throws when no address could be reached. Reports carry an id the inbox deduplicates, so a retry on the
+     *  second address after a lost reply cannot count twice once the two databases are merged. */
+    static int postInbox(Context context,String path,byte[] body)throws IOException{
+        IOException failure=null;boolean answered=false;
+        for(String base:BASES){
+            HttpURLConnection conn=openInbox(context,base,path);
+            try{
+                conn.setRequestMethod("POST");conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type","application/json");conn.setFixedLengthStreamingMode(body.length);
+                try(OutputStream out=conn.getOutputStream()){out.write(body);}
+                int status=conn.getResponseCode();
+                if("1".equals(conn.getHeaderField("X-FightNight-Inbox")))return status;
+                answered=true;
+            }catch(IOException e){failure=e;}
+            finally{conn.disconnect();}
+        }
+        if(answered || failure==null)return -1;
+        throw failure;
+    }
+    /** A connection to one project server address that trusts only the bundled certificates. */
+    static synchronized HttpURLConnection openInbox(Context context,String base,String path)throws IOException{
+        HttpURLConnection connection=(HttpURLConnection)new URL(base+path).openConnection();
         if(inboxTls==null)try(InputStream pem=context.getAssets().open("crash-inbox.pem")){
             java.security.KeyStore keys=java.security.KeyStore.getInstance(java.security.KeyStore.getDefaultType());
             keys.load(null,null);
-            keys.setCertificateEntry("inbox",java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(pem));
+            int n=0;
+            for(java.security.cert.Certificate cert:java.security.cert.CertificateFactory.getInstance("X.509").generateCertificates(pem))
+                keys.setCertificateEntry("inbox"+(n++),cert);
+            if(n==0)throw new IOException("Inbox certificate unavailable");
             javax.net.ssl.TrustManagerFactory trust=javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
             trust.init(keys);
             javax.net.ssl.SSLContext tls=javax.net.ssl.SSLContext.getInstance("TLS");
@@ -369,14 +394,6 @@ final class CrashReports {
         },"send-crash-report").start();
     }
     private int post(String path,String body)throws IOException{
-        HttpURLConnection conn=open(path);
-        try{
-            byte[] bytes=body.getBytes(StandardCharsets.UTF_8);
-            conn.setRequestMethod("POST");conn.setDoOutput(true);
-            conn.setRequestProperty("Content-Type","application/json");conn.setFixedLengthStreamingMode(bytes.length);
-            try(OutputStream out=conn.getOutputStream()){out.write(bytes);}
-            int status=conn.getResponseCode();
-            return "1".equals(conn.getHeaderField("X-FightNight-Inbox"))?status:-1;
-        }finally{conn.disconnect();}
+        return postInbox(activity,path,body.getBytes(StandardCharsets.UTF_8));
     }
 }

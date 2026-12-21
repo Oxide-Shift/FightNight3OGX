@@ -66,21 +66,21 @@ In your career, the scouting report shows the purse, any bonus objective and a t
 
 <p align="center"><img src="docs/screenshots/menus-top-81.jpg" width="860" alt="Achievements and Music menus on the upper screen. Achievements: category tabs with progress meters, an overall 35 percent ring, and award cards with gold rims for earned ones. Music: On during fights switched on, FN3 Expanded off, and EA Trax Open. Rendered on a PC from the app's own screens."></p>
 
-## What's new in Alpha 84.5
+## What's new in Alpha 84.6
+
+- **New project server.** Crash reports, problem reports and the anonymous player count now go to the project's new server at `fn3.oxideshift.com`, with the old server as a fallback while it still runs. Nothing else changes: reports still go only when you choose **Send**, and the player count is still off with one switch in Fight Setup → **Privacy**. Please update: Alpha 84.5 and older will stop sending reports once the old server is switched off (the game and updates keep working).
+- **Updating:** install over Alpha 84.5. No **Prepare game**; the game stays as it is.
+
+## Alpha 84.5
 
 - **Tell us what happened.** After you pick what went wrong in **Report a problem**, you can add a short note in your own words (one line, up to 280 characters), or skip it. The note appears in the details you review before choosing **Send**. E-mail addresses, links and phone numbers are removed before it is saved.
 - **More useful reports.** The game log lines in a report no longer include the app's once-a-second heartbeat, so they cover more of what happened before the problem.
 - **A rating request, once.** After three hours of play, Fight Setup asks once whether you would rate the port on Recompa: stars, plus how it runs on your device (Perfect, Playable with issues or Doesn't work). **Rate it on Recompa** opens the page in your browser. **Not now** asks one more time after another ten hours; **Don't ask again** stops it. Nothing is sent.
-- **Updating:** install over Alpha 84.4. No **Prepare game** this time; the game stays as it is.
-
-## Alpha 84.4
-
-- **Game sound that stops for good is restarted.** On an AYN Thor the game's sound (punches, crowd, commentary) once went silent in the middle of a fight and never came back, while EA Trax music kept playing. If Android stops taking the game's sound for more than a second and a half without reporting an error, the app now reopens the sound output, the same way it already recovered from reported errors. The exact cause of that fight's silence is not confirmed yet.
-- **Report a problem.** After a game that ended without a crash, Fight Setup shows **Report a problem**. Pick what went wrong (sound, graphics, controls, speed or something else) and review the same technical details a crash report carries, including the last game log lines, before you choose **Send**. Nothing is sent unless you do.
-- **Player count every 5 minutes** instead of 10, so "open now" is closer to the moment, and it now includes your device's maker and model (for example AYN Thor) so the project can see which devices people play on. It's still anonymous and still off with one switch in Fight Setup → **Privacy**.
 
 <details>
 <summary>Earlier releases</summary>
+
+**Alpha 84.4:** game sound that stops for good is restarted; Report a problem after a game that ended without a crash; player count every 5 minutes with device maker and model.
 
 **Alpha 84.3:** a fix for a crash after a fight (the sound engine could remove a sound's fade timers twice).
 

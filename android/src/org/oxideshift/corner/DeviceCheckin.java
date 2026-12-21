@@ -101,15 +101,7 @@ final class DeviceCheckin {
                 String device=DeviceMatch.detect(app).name().toLowerCase(java.util.Locale.ROOT);
                 JSONObject base=body(installId(),version,versionCode,Build.VERSION.SDK_INT,device,displays,inGame,Lang.launcher(settings));
                 for(JSONObject form:forms(base,deviceName(Build.MANUFACTURER),deviceName(Build.MODEL))){
-                    byte[] bytes=form.toString().getBytes(StandardCharsets.UTF_8);
-                    HttpURLConnection conn=CrashReports.openInbox(app,"v1/checkin");
-                    int status;
-                    try{
-                        conn.setRequestMethod("POST");conn.setDoOutput(true);
-                        conn.setRequestProperty("Content-Type","application/json");conn.setFixedLengthStreamingMode(bytes.length);
-                        try(OutputStream out=conn.getOutputStream()){out.write(bytes);}
-                        status=conn.getResponseCode();
-                    }finally{conn.disconnect();}
+                    int status=CrashReports.postInbox(app,"v1/checkin",form.toString().getBytes(StandardCharsets.UTF_8));
                     if(status!=400)break;
                 }
             }catch(Exception ignored){
