@@ -41,7 +41,12 @@ final class FightMenu extends LinearLayout {
     final TextView backupStatus;
     final Button saveFolder;
     final Spinner rumble;
-    final Spinner renderer,resolution,aspect,displayRoute,animations;
+    final Spinner renderer,resolution,aspect,displayRoute,animations,gpuDriver;
+    /** Custom GPU driver row (Adreno only): the installed driver's name, and what its buttons do. */
+    private final TextView driverStatus;
+    private final Button driverGet,driverPick,driverRemove;
+    private String driverName,driverNote;
+    Runnable driverChosen,getDriver,pickDriver,removeDriver;
     Runnable displayRouteChanged;
     /** Android's reported Vulkan driver version (0 when unreported). */
     int vulkanVersion;
@@ -180,6 +185,17 @@ final class FightMenu extends LinearLayout {
         vulkanVersion=VulkanSupport.systemVersion(c.getPackageManager());
         VulkanSupport.chooseDefault(prefs,vulkanVersion);
         renderer=choice(backend,"Renderer",new String[]{"Vulkan","Software (480p)","Vulkan (general shaders)","Vulkan (shared GPU frames)"},"renderer",0);
+        LinearLayout drivers=column();graphicsDetails.addView(drivers);
+        LinearLayout driverTile=new LinearLayout(c);drivers.addView(driverTile);
+        gpuDriver=choice(driverTile,"GPU driver",new String[]{"Device driver","Custom driver"},GpuDriver.KEY,GpuDriver.DEVICE);
+        driverStatus=label("",13,MUTED);driverStatus.setPadding(dp(9),dp(4),dp(6),0);drivers.addView(driverStatus);
+        driverGet=link("Download a driver",()->{if(getDriver!=null)getDriver.run();});
+        LayoutParams getSlot=new LayoutParams(-2,dp(46));getSlot.leftMargin=dp(9);drivers.addView(driverGet,getSlot);
+        LinearLayout driverLinks=new LinearLayout(c);driverLinks.setPadding(dp(9),0,0,0);drivers.addView(driverLinks);
+        driverPick=link("Choose driver ZIP",()->{if(pickDriver!=null)pickDriver.run();});driverLinks.addView(driverPick,new LayoutParams(-2,dp(46)));
+        driverRemove=link("Remove driver",()->{if(removeDriver!=null)removeDriver.run();});
+        LayoutParams removeSlot=new LayoutParams(-2,dp(46));removeSlot.leftMargin=dp(8);driverLinks.addView(driverRemove,removeSlot);
+        drivers.setVisibility(GpuDriver.supported()?VISIBLE:GONE);
         LinearLayout route=new LinearLayout(c);graphicsDetails.addView(route);
         displayRoute=choice(route,"Companion display",new String[]{"Use second screen when available","Use main screen only"},"displayRoute",0);
         antiAlias=new Switch(c);word(antiAlias,"Edge smoothing (2× MSAA)");antiAlias.setTextColor(PAPER);
@@ -302,15 +318,29 @@ final class FightMenu extends LinearLayout {
         antiAlias.setEnabled(!sessionActive && !software && preset.tier!=0);
         antiAlias.setChecked(!software && preset.samples==2);
         String hint;
-        String driver=VulkanSupport.notice(vulkanVersion,software);
+        // Android describes its own driver; that says nothing about a custom one.
+        boolean custom=customDriver() && !software;
+        String driver=custom?null:VulkanSupport.notice(vulkanVersion,software);
         if(software)hint=VulkanSupport.tooOld(vulkanVersion)?driver:"Software renderer · 480p";
         else if(preset==GraphicsPreset.LOW)hint="Nearest-neighbor scaling · edge smoothing off";
         else hint=(preset.tier==2?"Sharpened image · 4× filtering":"Linear scaling · 2× filtering")
                 +(preset.samples==2?" · 2× MSAA":" · edge smoothing off");
         if(renderer.getSelectedItemPosition()==3)hint+=" · Experimental shared presentation";
+        if(custom)hint+=" · Custom GPU driver";
         if(!software && driver!=null)hint+=" · "+driver;
         hint=Lang.counts(lang,hintWords(hint));
         if(!hint.contentEquals(qualityHint.getText()))qualityHint.setText(hint);
+    }
+    /** The installed custom driver's name, or null when there is none. */
+    void driver(String name){driverName=name;driverNote=null;updateDriver();updateGraphics();}
+    /** What is happening to the driver, or went wrong, right under its setting: the status line at the top is out of sight here. */
+    void driverNote(String note){driverNote=note;updateDriver();}
+    String driverName(){return driverName;}
+    boolean customDriver(){return driverName!=null && GpuDriver.supported() && gpuDriver.getSelectedItemPosition()==GpuDriver.CUSTOM;}
+    private void updateDriver(){
+        driverStatus.setTextColor(driverNote==null?MUTED:GOLD);
+        driverStatus.setText(driverNote!=null?driverNote:driverName!=null?driverName:tr("Optional: download a community driver, or add a driver ZIP you trust. If it can't start the game, the device driver is used."));
+        driverRemove.setVisibility(driverName!=null?VISIBLE:GONE);
     }
     private GradientDrawable surface(int fill,int outline,int stroke){
         GradientDrawable drawable=new GradientDrawable();drawable.setCornerRadius(dp(3));
@@ -498,6 +528,7 @@ final class FightMenu extends LinearLayout {
                 prefs.edit().putInt(key,index).apply();
                 if(changed && "displayRoute".equals(key) && displayRouteChanged!=null)displayRouteChanged.run();
                 if("renderer".equals(key) && antiAlias!=null)updateGraphics();
+                if(changed && GpuDriver.KEY.equals(key)){updateGraphics();if(driverChosen!=null)driverChosen.run();}
                 if(changed && Lang.KEY.equals(key)){lang=Lang.launcher(prefs);relabel();if(languageChanged!=null)languageChanged.run();}
                 if(changed && LauncherMotion.KEY.equals(key)){motion.stop();motion.input();poster.invalidate();ambientFrame();}
             }
@@ -594,6 +625,7 @@ final class FightMenu extends LinearLayout {
         defaultSave.setEnabled(!busy&&!active);aspect.setEnabled(!active);quality.setEnabled(!active);
         pacing.setEnabled(!active);vsync.setEnabled(!active);
         sessionActive=active;renderer.setEnabled(!active);updateGraphics();
+        gpuDriver.setEnabled(!active && !busy);driverGet.setEnabled(!active && !busy);driverPick.setEnabled(!active && !busy);driverRemove.setEnabled(!active && !busy);
         card.setVisibility(hasLower?GONE:VISIBLE);
         problem.setVisibility(problemAvailable && !busy && !active?VISIBLE:GONE);
     }
@@ -616,11 +648,11 @@ final class FightMenu extends LinearLayout {
         vsync.setTextOn(tr("VSync  On"));vsync.setTextOff(tr("VSync  Off"));vsync.setText(vsync.isChecked()?vsync.getTextOn():vsync.getTextOff());
         quality.relabel(new String[]{tr("Low"),tr("Medium"),tr("High")});
         pacing.relabel(new String[]{tr("30 FPS"),tr("45 FPS"),tr("60 FPS")});
-        for(Spinner picker:new Spinner[]{renderer,resolution,aspect,rumble,displayRoute,animations,launcherLanguage,gameLanguage}){
+        for(Spinner picker:new Spinner[]{renderer,resolution,aspect,rumble,displayRoute,animations,launcherLanguage,gameLanguage,gpuDriver}){
             ((ArrayAdapter<?>)picker.getAdapter()).notifyDataSetChanged();
         }
         bay.language(lang);
-        updateGraphics();
+        updateDriver();updateGraphics();
         settingsToggle.setStateDescription(tr(settingsBody.getVisibility()==VISIBLE?"Expanded":"Collapsed"));
     }
     DiscFonts fonts(){return faces;}
@@ -659,7 +691,7 @@ final class FightMenu extends LinearLayout {
             Typeface plain=DiscFonts.plain(game);
             post(()->{
                 faces=fonts;launcherBody=plain;applyFonts(panel);bay.fonts(displayFace(),body());
-                for(Spinner picker:new Spinner[]{renderer,resolution,aspect,rumble,displayRoute,animations})
+                for(Spinner picker:new Spinner[]{renderer,resolution,aspect,rumble,displayRoute,animations,gpuDriver})
                     ((ArrayAdapter<?>)picker.getAdapter()).notifyDataSetChanged();
             });
             Bitmap title=art(game,"xldstr.bin"),photo=art(game,"xldout.bin"),portrait=art(game,"xpreload.bin");

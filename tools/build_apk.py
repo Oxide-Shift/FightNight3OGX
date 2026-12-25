@@ -29,6 +29,7 @@ def main():
     parser.add_argument("--benchmark", action="store_true", help="Time a full uncached disc preparation on each new app process")
     parser.add_argument("--profile", action="store_true", help="Allow Android shell CPU profiling on a private disc build")
     parser.add_argument("--offline-qa", action="store_true", help="Build a private USB test APK without the Android internet permission")
+    parser.add_argument("--qa-online", action="store_true", help="Keep internet access in a private offline-QA build, to test driver downloads (turn off usageCount on the device first)")
     parser.add_argument("--usb-sweep", action="store_true", help="Build a separately installed, offline hardware QA app")
     parser.add_argument("--usb-startup", action="store_true", help="Add the shell-only startup test to the offline APK")
     parser.add_argument("--offline-debug", action="store_true", help="Allow app-scoped native debugging on the private offline build")
@@ -136,7 +137,7 @@ def main():
                 if args.offline_debug:
                     tree.getroot().find("application").set(f"{{{android_ns}}}debuggable","true")
                 for node in tree.getroot().findall("uses-permission"):
-                    if node.get(f"{{{android_ns}}}name")=="android.permission.INTERNET":
+                    if node.get(f"{{{android_ns}}}name")=="android.permission.INTERNET" and not args.qa_online:
                         tree.getroot().remove(node)
             manifest = work / "qa-manifest.xml"
             tree.write(manifest, encoding="utf-8", xml_declaration=True)

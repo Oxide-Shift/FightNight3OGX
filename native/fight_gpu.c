@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include "fight_driver.h"
 #include "nv2a_backend.h"
 #include "xbox_memory_layout.h"
 #include "vkr.h"
@@ -509,6 +510,7 @@ void fight_gpu_init(void) {
         fprintf(stderr,"[Fight Night] renderer software (requested)\n");
         return;
     }
+    fight_driver_open();
     gpu=vkr_create();
     const char *capture=getenv("FNR3_VERTEX_PROFILE");
     if(capture && *capture)profile=fopen(capture,"wb");

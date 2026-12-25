@@ -22,7 +22,7 @@ import java.util.Map;
 
 public class CornerActivity extends Activity implements DisplayManager.DisplayListener, InputManager.InputDeviceListener {
     static final int DISC=1, SAVE=2;
-    private static final int EXPORT_FOLDER=3, WRITE_SAVE=4, BACKUP_FOLDER=5;
+    private static final int EXPORT_FOLDER=3, WRITE_SAVE=4, BACKUP_FOLDER=5, DRIVER=6;
     private static final class Engine {
         volatile boolean importing,discNeedsRepair;
         volatile long buildStarted;
@@ -153,6 +153,16 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             prefs.edit().remove("save").apply();engine.note="Default save selected";
         },updates::tap);
         menu.displayRouteChanged=this::layout;
+        showDriver();
+        menu.pickDriver=()->choose(DRIVER);
+        menu.getDriver=this::offerDrivers;
+        // "Custom driver" with nothing installed offers the downloads; the choice is made once a driver is in place.
+        menu.driverChosen=()->{
+            if(menu.gpuDriver.getSelectedItemPosition()==GpuDriver.CUSTOM && GpuDriver.installed(base)==null){
+                selectDriver(GpuDriver.DEVICE);offerDrivers();
+            }
+        };
+        menu.removeDriver=this::removeDriver;
         menu.reportProblem=this::reportProblem;
         menu.languageChanged=this::refresh;
         menu.watch(engine.progress);
@@ -183,6 +193,73 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
         if(engine.importing||active())return;
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(intent,type);
+    }
+    private void showDriver(){
+        GpuDriver driver=GpuDriver.installed(base);
+        if(driver==null)selectDriver(GpuDriver.DEVICE);
+        menu.driver(driver==null?null:driver.title);
+    }
+    private void selectDriver(int choice){
+        prefs.edit().putInt(GpuDriver.KEY,choice).apply();menu.gpuDriver.setSelection(choice);
+    }
+    private void removeDriver(){
+        if(engine.importing || active())return;
+        try{GpuDriver.remove(base);engine.note="Custom GPU driver removed";}
+        catch(IOException e){engine.note="The custom GPU driver could not be removed.";}
+        showDriver();refresh();
+    }
+    private void offerDrivers(){
+        if(engine.importing || active() || updates.installing())return;
+        GpuDriver driver=GpuDriver.installed(base);
+        DriverList.show(this,driver==null?"":driver.title,entry->{
+            String doing=tr("Downloading the GPU driver");
+            addDriver(doing,"The driver couldn't be downloaded. Check your connection, or try another driver.",()->{
+                java.net.HttpURLConnection[] link={null};
+                try{
+                    DriverCatalog.download(entry,e->(link[0]=GameUpdate.openRelease(e.url)).getInputStream(),base,
+                            android.os.Build.VERSION.SDK_INT,percent->{
+                                String now=doing+" \u00b7 "+percent+"%";engine.note=now;main.post(()->{if(engine.importing)menu.driverNote(now);});
+                            });
+                }finally{if(link[0]!=null)link[0].disconnect();}
+            });
+        });
+    }
+    private void importDriver(Uri uri){
+        Context app=getApplicationContext();
+        addDriver("Adding the GPU driver","The driver file could not be read. Choose it again.",()->{
+            try(InputStream in=app.getContentResolver().openInputStream(uri)){
+                if(in==null)throw new FileNotFoundException();
+                GpuDriver.install(in,base,android.os.Build.VERSION.SDK_INT);
+            }
+        });
+    }
+    private interface DriverSource { void install()throws IOException; }
+    private void addDriver(String doing,String failed,DriverSource source){
+        if(engine.importing || active())return;
+        engine.importing=true;engine.note=doing;menu.driverNote(tr(doing));refresh();
+        new Thread(()->{
+            String note;
+            boolean added=false;
+            try{
+                source.install();
+                added=true;note="Custom GPU driver ready. It is used the next time you start the game.";
+            }catch(GpuDriver.Rejected e){note=e.getMessage();}
+            catch(IOException | RuntimeException e){note=failed;}
+            engine.note=note;engine.importing=false;
+            if(added)prefs.edit().putInt(GpuDriver.KEY,GpuDriver.CUSTOM).apply();
+            final boolean ready=added;final String said=note;
+            main.post(()->{
+                if(isDestroyed())return;
+                showDriver();menu.driverNote(ready?menu.driverName()+"\n"+tr(said):tr(said));
+                if(ready){
+                    selectDriver(GpuDriver.CUSTOM);
+                    // The Software renderer uses no GPU driver, so a new one would do nothing there.
+                    if(menu.renderer.getSelectedItemPosition()==VulkanSupport.RENDERER_SOFTWARE)
+                        menu.renderer.setSelection(VulkanSupport.RENDERER_VULKAN);
+                }
+                refresh();
+            });
+        },"add-gpu-driver").start();
     }
     private void chooseBackupFolder(){
         if(engine.importing || active() || updates.installing())return;
@@ -309,6 +386,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             }catch(SecurityException ignored){}
             scanExportFolder(uri);
         }else if(request==DISC || request==SAVE)importDocument(request,uri);
+        else if(request==DRIVER)importDriver(uri);
     }
     private String importCareer(Uri uri,boolean requireProfile)throws IOException{
         return SaveExports.importDocument(getContentResolver(),uri,base.toPath(),keys->{
@@ -524,6 +602,8 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             }
             next.superviseGraphics(recoverGraphics || menu.renderer.getSelectedItemPosition()==2);
             next.requestSharedFrames(menu.renderer.getSelectedItemPosition()==3);
+            GpuDriver driver=menu.customDriver()?GpuDriver.installed(base):null;
+            if(driver!=null)next.useDriver(driver,new File(getApplicationInfo().nativeLibraryDir));
             next.requestPipelinedFrames(prefs.getBoolean("pipelinedFrames",false));
             next.setWidescreen(menu.aspect.getSelectedItemPosition()==0);
             next.setLanguage(Lang.xbox(Lang.game(prefs,DiscRegion.pal(xbe))));
@@ -970,7 +1050,8 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
         if(live)info="Xbox session \u00b7 "+data.get("phase");
         if(session!=null&&!live&&!engine.importing&&"Closed".equals(data.get("link"))&&engine.note.startsWith("Starting"))
             // Thor, 2026-11-29: End session read "Session ended · Session ended"; show the reason only when it adds something.
-            info="Session ended".equals(String.valueOf(data.get("reason")))?"Session ended":"Session ended \u00b7 "+data.get("reason");
+            info=!session.driverNotice().isEmpty()?session.driverNotice():
+                    "Session ended".equals(String.valueOf(data.get("reason")))?"Session ended":"Session ended \u00b7 "+data.get("reason");
         if(!startupIssue.isEmpty() && !engine.importing)info=startupIssue;
         if(!viewingGame){
             CornerSession.Problem lastGame=session==null || live?null:session.problem();
@@ -993,6 +1074,11 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
                 setup();
                 if(session.moduleRejected){
                     engine.note="Prepared game integrity check failed. Tap Prepare game to rebuild it from your installed disc.";
+                }else if(session.customDriverFailed()){
+                    // Back to the device driver before anything else is tried, so this can't repeat.
+                    selectDriver(GpuDriver.DEVICE);
+                    engine.note=CornerSession.DRIVER_FAILED;
+                    if(launch(false)==LaunchAction.GAME)engine.session.replacesFailedDriver=true;
                 }else if(session.retryGraphics()){
                     engine.note="Retrying Vulkan with general shaders";
                     launch(true);
@@ -1008,8 +1094,12 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
                     menu.renderer.setSelection(VulkanSupport.RENDERER_SOFTWARE);
                     prefs.edit().putInt("renderer",VulkanSupport.RENDERER_SOFTWARE).apply();
                     engine.note="This device's graphics driver can't run the Vulkan renderer (it needs Vulkan 1.3). Switched to Software (480p): tap Enter the ring to play.";
+                }else if(session.customDriverLost()){
+                    engine.note="The custom GPU driver reset and the game stopped. Your saves are safe. If it repeats, choose the device driver in Advanced graphics.";
                 }else if(session.deviceLost()){
                     engine.note="The graphics driver reset and the game stopped. Your saves are safe. Start the game again; if it repeats, choose another renderer in Advanced graphics.";
+                }else if(session.customDriverRefused()){
+                    engine.note=CornerSession.DRIVER_REFUSED;
                 }
                 return;
             }

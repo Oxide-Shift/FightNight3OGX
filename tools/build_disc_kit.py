@@ -7,10 +7,11 @@ from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
 import zipfile
+from build_driver_loader import LIBRARIES, build as build_driver_loader
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ("libllvm.so", "libpython3.14.so", "libcapstone.so")
-NATIVES = (*TOOLS, "libpyrun.so", "libdisc_runner.so", "libframe_reader.so", "libfight_shader.so")
+NATIVES = (*TOOLS, "libpyrun.so", "libdisc_runner.so", "libframe_reader.so", "libfight_shader.so", *LIBRARIES)
 
 
 def assemble(args):
@@ -105,6 +106,7 @@ def assemble(args):
         shutil.copyfile(args.runtime/name,out/name)
     from build_live_shaders import build
     build(args.ndk.resolve(), args.android_reference.resolve(), args.clang.resolve(), out)
+    build_driver_loader(args.clang.resolve(), out)
     for name in NATIVES:
         digests["lib/"+name]=hashlib.sha256((out/name).read_bytes()).hexdigest()
     signature=hashlib.sha256()

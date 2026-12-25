@@ -23,6 +23,15 @@ public final class GraphicsStartupSmoke {
                 System.err.println("[Fight Night] renderer Vulkan");
                 System.err.println("open /data/user/0/org.oxideshift.corner/files/retail/game/default.xbe ok");
                 System.exit(139);
+            }else if(args[0].startsWith("driver-")){
+                // The runtime names the driver before and after it opens it (native/fight_driver.c).
+                check("/x/gpu-driver/".equals(System.getenv("FNR3_DRIVER_DIR").replace('\\','/').replaceFirst("^[A-Z]:","")) &&
+                        "libvulkan_test.so".equals(System.getenv("FNR3_DRIVER_NAME")) && System.getenv("FNR3_DRIVER_HOOKS")!=null,"Driver environment");
+                System.err.println("FNR3/1 GPU_DRIVER opening");
+                if(args[0].equals("driver-crash"))System.exit(139);
+                System.err.println(args[0].equals("driver-refused")?"FNR3/1 GPU_DRIVER device open":"FNR3/1 GPU_DRIVER custom");
+                System.err.println("FNR3/1 GPU_DEVICE_LOST");
+                System.exit(75);
             }else if(args[0].equals("device-lost")){
                 System.err.println("FNR3/1 GPU_DEVICE_LOST");
                 System.exit(75);
@@ -45,6 +54,16 @@ public final class GraphicsStartupSmoke {
         check(lost.deviceLost() && lost.retryGraphics() && !lost.unsupportedGraphics(),"Device lost before first frame retries once");
         CornerSession lostGeneral=session("device-lost",true,false);lostGeneral.run();
         check(lostGeneral.deviceLost() && !lostGeneral.retryGraphics(),"Device lost on general shaders does not loop");
+        for(String scenario:new String[]{"driver-crash","driver-lost","driver-refused"}){
+            CornerSession own=session(scenario,false,false);
+            own.useDriver(new GpuDriver(new File("/x/gpu-driver"),"libvulkan_test.so","Test"),new File("/x/lib"));own.run();
+            boolean refused=scenario.equals("driver-refused");
+            check(own.customDriverFailed()!=refused && own.customDriverRefused()==refused,"Custom driver blamed only when it was in use: "+scenario);
+            check(own.driverNotice().equals(refused?CornerSession.DRIVER_REFUSED:""),"A refused driver is explained after the game: "+scenario);
+            own.replacesFailedDriver=true;
+            check(own.driverNotice().equals(CornerSession.DRIVER_FAILED),"A replaced driver is explained after the game: "+scenario);
+        }
+        check(!lost.customDriverFailed() && !lost.customDriverLost(),"The device driver is never called custom");
         // Report schema v4: the crash snapshot carries GPU identity, settings and a scrubbed log tail.
         CornerSession crashed=session("native-crash",false,false);
         final CornerSession.CrashState[] seen=new CornerSession.CrashState[1];
@@ -83,6 +102,6 @@ public final class GraphicsStartupSmoke {
         policy.superviseGraphics(false);
         policy.setVideo(1080,2,true);
         if(policy.useSharedFrames())throw new AssertionError("Software renderer opened GPU transport");
-        System.out.println("Eight fresh child processes exercised Vulkan recovery, device loss, sleep, missing presentation and stable play.");
+        System.out.println("Eleven fresh child processes exercised Vulkan recovery, custom drivers, device loss, sleep, missing presentation and stable play.");
     }
 }

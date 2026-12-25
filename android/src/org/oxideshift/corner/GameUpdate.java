@@ -61,7 +61,7 @@ final class GameUpdate {
                 if(!prefs.edit().putString("release-repo",ReleaseAsset.REPO).putString("tag",next.tag).putLong("bytes",next.bytes).putString("digest",next.digest).commit())
                     throw new IOException("Could not save update details");
                 if(!apk.getParentFile().isDirectory() && !apk.getParentFile().mkdirs())throw new IOException("Could not create directory");
-                HttpURLConnection conn=openApk(next);
+                HttpURLConnection conn=openRelease(next.url());
                 try(InputStream in=conn.getInputStream(); FileOutputStream out=new FileOutputStream(part)){
                     next.copyVerified(in,out,n->percent=n);out.getFD().sync();
                 }finally{conn.disconnect();}
@@ -72,8 +72,9 @@ final class GameUpdate {
         },"download-fight-update").start();
     }
     private synchronized void failDownload(){message="Download or verification failed. Tap to retry.";stage=Stage.RETRY;}
-    private static HttpURLConnection openApk(ReleaseAsset next)throws IOException{
-        URL url=new URL(next.url());
+    /** A GitHub release file, following redirects only between GitHub's own download hosts. */
+    static HttpURLConnection openRelease(String address)throws IOException{
+        URL url=new URL(address);
         for(int i=0;i<6;i++){
             String host=url.getHost();
             if(!"https".equals(url.getProtocol()) || url.getUserInfo()!=null || (url.getPort()!=-1 && url.getPort()!=443) ||

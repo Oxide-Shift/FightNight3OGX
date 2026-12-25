@@ -55,6 +55,25 @@ public final class CornerSession {
     synchronized boolean deviceLost(){return gpuDeviceLost && childExit==75;}
     synchronized boolean startupTimedOut(){return noStartupFrame;}
     synchronized boolean unsupportedGraphics() { return noAdapter && gpuInitFailed && childExit==74; }
+    /** The player's own GPU driver (native/fight_driver.c). In use from the moment the runtime starts opening it. */
+    private File driverFolder,driverHooks;
+    private String driverLibrary;
+    private boolean customDriver,driverRefused;
+    void useDriver(GpuDriver driver,File hooks){driverFolder=driver.folder;driverLibrary=driver.library;driverHooks=hooks;}
+    /** The custom driver stopped the game before its first picture. */
+    synchronized boolean customDriverFailed(){
+        return customDriver && reaped && terminal && !cancelled && !software && !bootDrawn &&
+                (noStartupFrame || (childExit!=0 && lastFrame==null));
+    }
+    /** The custom driver could not be opened, so this session ran on the device's own. */
+    synchronized boolean customDriverRefused(){return driverRefused;}
+    static final String DRIVER_FAILED="The custom GPU driver couldn't start the game. Switched to the device driver.";
+    static final String DRIVER_REFUSED="This device couldn't load the custom GPU driver, so the game used the device driver.";
+    /** Set on the session started on the device driver after a custom one failed. */
+    volatile boolean replacesFailedDriver;
+    /** Why this session did not run on the player's chosen driver; empty when it did, or none was chosen. */
+    String driverNotice(){return replacesFailedDriver?DRIVER_FAILED:customDriverRefused()?DRIVER_REFUSED:"";}
+    synchronized boolean customDriverLost(){return customDriver && deviceLost();}
     private boolean compatPath;
     /** The Vulkan 1.1 compatibility path was in use and the game stopped before its first picture. */
     synchronized boolean compatStartupFailed(){
@@ -547,6 +566,11 @@ public final class CornerSession {
             int colon=line.indexOf(':');
             softTargets=line.substring("[Fight Night] soft targets ".length(),colon<0?line.length():colon).trim();
         }
+        if(line.startsWith("FNR3/1 GPU_DRIVER ")){
+            // opening, then custom or "device <reason>". A crash after "opening" is the driver's.
+            driverRefused=line.startsWith("FNR3/1 GPU_DRIVER device");customDriver=!driverRefused;
+            record(line.substring(7));return;
+        }
         if(line.equals("FNR3/1 GPU_NO_ADAPTER")){noAdapter=true;return;}
         // Alpha 84: a Vulkan 1.1 driver running through the compatibility path (or a note from that path).
         if(line.startsWith("FNR3/1 GPU_COMPAT ")){if(line.matches("FNR3/1 GPU_COMPAT 1\\.[0-2] .*"))compatPath=true;record(line.substring(7));return;}
@@ -978,7 +1002,15 @@ public final class CornerSession {
                 builder.environment().put("FNR3_GENERAL_SHADERS","1");
                 builder.environment().put("FNR3_LEGACY_SCANOUT","1");
             }
-            if(frameFile!=null && !generalShaders)builder.environment().put("FNR3_PIPELINE_CACHE",new File(frameFile.getParentFile(),"fight-v4.vkcache").getAbsolutePath());
+            boolean ownDriver=driverLibrary!=null && !software;
+            if(ownDriver){
+                builder.environment().put("FNR3_DRIVER_DIR",driverFolder.getAbsolutePath()+"/");
+                builder.environment().put("FNR3_DRIVER_NAME",driverLibrary);
+                builder.environment().put("FNR3_DRIVER_HOOKS",driverHooks.getAbsolutePath());
+            }
+            // Each driver keeps its own compiled pipelines, so switching back and forth doesn't start over.
+            if(frameFile!=null && !generalShaders)builder.environment().put("FNR3_PIPELINE_CACHE",
+                    new File(frameFile.getParentFile(),ownDriver?"fight-v4-custom.vkcache":"fight-v4.vkcache").getAbsolutePath());
             builder.environment().put("FNR3_VIDEO_ASPECT",widescreen?"16:9":"4:3");
             if(xboxLanguage!=Lang.XBOX_ENGLISH)builder.environment().put("FNR3_LANGUAGE",Integer.toString(xboxLanguage));
             builder.environment().put("FNR3_RENDERER",software?"software":"vulkan");

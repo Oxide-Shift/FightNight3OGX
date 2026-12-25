@@ -141,7 +141,7 @@ def main():
                        input=(patches / "fight-pal-lines.patch").read_bytes().replace(b"\r\n", b"\n"))
         gpu_src, gpu_flags, gpu_libs = prepare(args.android_reference.resolve(), out, cc, ndk, android,
                                                 profiles=not args.runtime_only)
-        sources.extend([*gpu_src, native / "fight_gpu.c"])
+        sources.extend([*gpu_src, native / "fight_gpu.c", native / "fight_driver.c"])
         flags.extend(gpu_flags)
         flags[:0] = ["-I", patched]
     subprocess.run(["git", "apply", "--no-index", "--whitespace=nowarn", "-"], cwd=patched, check=True,

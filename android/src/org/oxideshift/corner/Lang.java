@@ -105,6 +105,47 @@ final class Lang {
         fr("Advanced graphics","Graphismes avancés");
         fr("Renderer","Rendu");fr("Software (480p)","Logiciel (480p)");
         fr("Vulkan (general shaders)","Vulkan (shaders génériques)");fr("Vulkan (shared GPU frames)","Vulkan (images GPU partagées)");
+        fr("GPU driver","Pilote GPU");fr("Device driver","Pilote de l'appareil");fr("Custom driver","Pilote personnalisé");
+        fr("Custom GPU driver","Pilote GPU personnalisé");
+        fr("Choose driver ZIP","Choisir le ZIP du pilote");fr("Remove driver","Supprimer le pilote");
+        fr("Optional: download a community driver, or add a driver ZIP you trust. If it can't start the game, the device driver is used.",
+           "Facultatif : téléchargez un pilote de la communauté ou ajoutez le ZIP d'un pilote de confiance. S'il ne peut pas lancer le jeu, le pilote de l'appareil est utilisé.");
+        fr("Download a driver","Télécharger un pilote");fr("Download a GPU driver","Télécharger un pilote GPU");
+        fr("Downloading the GPU driver","Téléchargement du pilote GPU");
+        fr("The driver couldn't be downloaded. Check your connection, or try another driver.","Le pilote n'a pas pu être téléchargé. Vérifiez votre connexion ou essayez un autre pilote.");
+        fr("That file isn't the driver we checked, so it wasn't used. Try another driver.","Ce fichier n'est pas le pilote que nous avons vérifié ; il n'a pas été utilisé. Essayez un autre pilote.");
+        fr("Free community drivers, downloaded from their authors' own pages. Results vary: if one misbehaves, try another or go back to the device driver.",
+           "Pilotes gratuits de la communauté, téléchargés depuis les pages de leurs auteurs. Les résultats varient : si l'un pose problème, essayez-en un autre ou revenez au pilote de l'appareil.");
+        fr("For your Adreno %d","Pour votre Adreno %d");fr("For other Adreno chips","Pour les autres puces Adreno");fr("All drivers","Tous les pilotes");
+        fr("Installed","Installé");fr("MB","Mo");
+        fr("Tested by us on the AYN Thor","Testé par nos soins sur l'AYN Thor");
+        fr("Worked on the Odin 3 in our Emergence Native app","A fonctionné sur l'Odin 3 dans notre application Emergence Native");
+        fr("Recent build","Version récente");fr("Recent build with extra patches","Version récente avec des correctifs supplémentaires");
+        fr("Widely used older build","Version plus ancienne, très utilisée");
+        fr("Much older build, for when newer ones fail","Version bien plus ancienne, si les récentes échouent");
+        fr("Automatic Mesa build, not tested by its author","Version automatique de Mesa, non testée par son auteur");
+        fr("Built from the stable Mesa branch","Basé sur la branche stable de Mesa");
+        fr("Experimental fixes for Adreno 725 and 730","Correctifs expérimentaux pour les Adreno 725 et 730");
+        fr("For Samsung One UI on Snapdragon 8 Gen 2; fixes screen glitches","Pour Samsung One UI sur Snapdragon 8 Gen 2 ; corrige des défauts d'affichage");
+        fr("Without the extra patches; try it if V39 patched misbehaves","Sans les correctifs supplémentaires ; à essayer si la V39 patched pose problème");
+        fr("Always draws in tiles; also suits Adreno 710 and 720","Dessine toujours par tuiles ; convient aussi aux Adreno 710 et 720");
+        fr("Never draws in tiles; try it if the picture has blocks","Ne dessine jamais par tuiles ; à essayer si l'image contient des blocs");
+        fr("Older build that its author suggests for Adreno 710 and 720","Version plus ancienne, conseillée par son auteur pour les Adreno 710 et 720");
+        fr("Experimental build for Adreno 710, 720 and 722","Version expérimentale pour les Adreno 710, 720 et 722");
+        fr("Adding the GPU driver","Ajout du pilote GPU");fr("Custom GPU driver removed","Pilote GPU personnalisé supprimé");
+        fr("The custom GPU driver could not be removed.","Le pilote GPU personnalisé n'a pas pu être supprimé.");
+        fr("Custom GPU driver ready. It is used the next time you start the game.","Pilote GPU personnalisé prêt. Il sera utilisé au prochain lancement du jeu.");
+        fr("The driver file could not be read. Choose it again.","Le fichier du pilote n'a pas pu être lu. Choisissez-le à nouveau.");
+        fr("Choose the driver's ZIP file.","Choisissez le fichier ZIP du pilote.");
+        fr("This ZIP is damaged. Download the driver again.","Ce ZIP est endommagé. Téléchargez à nouveau le pilote.");
+        fr("This ZIP is too large to be a GPU driver.","Ce ZIP est trop volumineux pour être un pilote GPU.");
+        fr("This ZIP doesn't look like a GPU driver.","Ce ZIP ne semble pas contenir de pilote GPU.");
+        fr("This driver isn't built for 64-bit ARM Android.","Ce pilote n'est pas conçu pour Android ARM 64 bits.");
+        fr("This driver needs a newer Android version.","Ce pilote nécessite une version plus récente d'Android.");
+        fr("The custom GPU driver couldn't start the game. Switched to the device driver.","Le pilote GPU personnalisé n'a pas pu lancer le jeu. Retour au pilote de l'appareil.");
+        fr("The custom GPU driver reset and the game stopped. Your saves are safe. If it repeats, choose the device driver in Advanced graphics.",
+           "Le pilote GPU personnalisé a redémarré et le jeu s'est arrêté. Vos sauvegardes sont intactes. Si cela se reproduit, choisissez le pilote de l'appareil dans Graphismes avancés.");
+        fr("This device couldn't load the custom GPU driver, so the game used the device driver.","Cet appareil n'a pas pu charger le pilote GPU personnalisé ; le jeu a utilisé le pilote de l'appareil.");
         fr("Companion display","Écran compagnon");
         fr("Use second screen when available","Utiliser le second écran s'il existe");
         fr("Use main screen only","Écran principal uniquement");

@@ -8,7 +8,7 @@
 
 The broadcast stays on the top screen. The bottom screen is ringside: the clock, both fighters' health and stamina, every punch landed, where each boxer is getting hurt, the judges' cards, and the cutman's stool between rounds.
 
-**[⬇ Download for Android](https://github.com/Oxide-Shift/FightNight3OGX/releases/latest)** · [Why not just emulate it?](#why-not-just-emulate-it) · [Getting started](#getting-started) · [What's new](#whats-new-in-alpha-842)
+**[⬇ Download for Android](https://github.com/Oxide-Shift/FightNight3OGX/releases/latest)** · [Why not just emulate it?](#why-not-just-emulate-it) · [Getting started](#getting-started) · [What's new](#whats-new-in-alpha-847)
 
 <p align="center"><img src="docs/screenshots/fight-hud.jpg" width="680" alt="Gatti and Ward trading in round one at Aragon with 23 seconds left, captured on an AYN Thor. The lower screen shows a centered 0:23 | R1 timekeeper with round tacks either side, both fighter cards with records, health and stamina, punch counts, and the top of the Damage this bout panel with both boxers in their guard."></p>
 
@@ -66,19 +66,21 @@ In your career, the scouting report shows the purse, any bonus objective and a t
 
 <p align="center"><img src="docs/screenshots/menus-top-81.jpg" width="860" alt="Achievements and Music menus on the upper screen. Achievements: category tabs with progress meters, an overall 35 percent ring, and award cards with gold rims for earned ones. Music: On during fights switched on, FN3 Expanded off, and EA Trax Open. Rendered on a PC from the app's own screens."></p>
 
-## What's new in Alpha 84.6
+## What's new in Alpha 84.7
+
+- **Choose your own GPU driver (Adreno devices).** Fight Setup → **Advanced graphics** → **GPU driver** can now use a driver other than the one your device came with. Tap **Download a driver** for a list of 32 community Turnip builds, with the ones made for your Adreno chip first, or add your own with **Choose driver ZIP**. Each download comes from its author's own GitHub release and is checked before use.
+- **It's optional.** If the game already runs well, keep the device driver: a custom one may be no faster. It's there for devices whose own driver has problems. If a custom driver can't start the game, the device's driver takes over and Fight Setup tells you why. Devices with Mali, Xclipse or other GPUs can't use these drivers and won't see the setting.
+- **Updating:** install over Alpha 84.6, then tap **Prepare game** once. It takes seconds; the game itself isn't rebuilt.
+
+## Alpha 84.6
 
 - **New project server.** Crash reports, problem reports and the anonymous player count now go to the project's new server at `fn3.oxideshift.com`, with the old server as a fallback while it still runs. Nothing else changes: reports still go only when you choose **Send**, and the player count is still off with one switch in Fight Setup → **Privacy**. Please update: Alpha 84.5 and older will stop sending reports once the old server is switched off (the game and updates keep working).
 - **Updating:** install over Alpha 84.5. No **Prepare game**; the game stays as it is.
 
-## Alpha 84.5
-
-- **Tell us what happened.** After you pick what went wrong in **Report a problem**, you can add a short note in your own words (one line, up to 280 characters), or skip it. The note appears in the details you review before choosing **Send**. E-mail addresses, links and phone numbers are removed before it is saved.
-- **More useful reports.** The game log lines in a report no longer include the app's once-a-second heartbeat, so they cover more of what happened before the problem.
-- **A rating request, once.** After three hours of play, Fight Setup asks once whether you would rate the port on Recompa: stars, plus how it runs on your device (Perfect, Playable with issues or Doesn't work). **Rate it on Recompa** opens the page in your browser. **Not now** asks one more time after another ten hours; **Don't ask again** stops it. Nothing is sent.
-
 <details>
 <summary>Earlier releases</summary>
+
+**Alpha 84.5:** an optional short note with Report a problem; more useful game log lines in reports; a one-time request to rate the port on Recompa.
 
 **Alpha 84.4:** game sound that stops for good is restarted; Report a problem after a game that ended without a crash; player count every 5 minutes with device maker and model.
 
@@ -167,10 +169,10 @@ Fight Setup can restore a renamed dashboard title, edited disc-access or region 
 
 <p align="center"><img src="docs/screenshots/thor-controls.jpg" width="760" alt="Configuration 3 in the Thor loading guide. The face buttons throw hooks and straights, the right stick uses Total Punch Control, and R2 blocks."></p>
 
-**Picture settings.** 30, 45 or 60 FPS targets, VSync, widescreen or original 4:3, resolution up to 1080p, and Low/Medium/High quality (sharpening, filtering, MSAA). **Advanced graphics** adds edge smoothing, an FPS counter and experimental Pipelined frames (smoother averages, one frame of extra delay, can make commentary choppy; off by default). 60 FPS is the ceiling because the game's round timer counts frames: doubling the rate made a three-minute round last 90 seconds.
+**Picture settings.** 30, 45 or 60 FPS targets, VSync, widescreen or original 4:3, resolution up to 1080p, and Low/Medium/High quality (sharpening, filtering, MSAA). **Advanced graphics** adds edge smoothing, an FPS counter and experimental Pipelined frames (smoother averages, one frame of extra delay, can make commentary choppy; off by default). On Adreno devices it can also use another GPU driver: under GPU driver, download one of 32 community Turnip builds, or choose your own AdrenoTools-style driver ZIP. If that driver can't start the game, the device's own driver takes over. No driver is included: each download comes from its author's own GitHub release and is checked before use. The builds are by [StevenMXZ](https://github.com/StevenMXZ/Adreno-Tools-Drivers), [K11MCH1](https://github.com/K11MCH1/AdrenoToolsDrivers), [MrPurple666](https://github.com/MrPurple666/purple-turnip), [The412Banner](https://github.com/The412Banner/Banners-Turnip), [whitebelyash](https://github.com/whitebelyash/AdrenoToolsDrivers), [Weab-chan](https://github.com/Weab-chan/freedreno_turnip-CI) and [v3kt0r-87](https://github.com/v3kt0r-87/Mesa-Turnip-Builder), from the [Mesa](https://mesa3d.org) project's Turnip driver. 60 FPS is the ceiling because the game's round timer counts frames: doubling the rate made a three-minute round last 90 seconds.
 
 **Saves.** Export your Fight Night save from hakuX as a ZIP and import it under **Save & sound → Import Xbox save**; **Export save** writes a ZIP hakuX can read. Backups are timestamped per Xbox profile in your chosen folder, and selecting the same folder on a fresh install restores your newest career.
 
 </details>
 
-[Development notes, build instructions and tool credits](docs/DEVELOPMENT.md) · [Achievement bell credit and license](third-party/BoxingBell.txt) · [7z decoder: XZ for Java (0BSD)](third-party/xz-java/NOTICE.md)
+[Development notes, build instructions and tool credits](docs/DEVELOPMENT.md) · [Achievement bell credit and license](third-party/BoxingBell.txt) · [7z decoder: XZ for Java (0BSD)](third-party/xz-java/NOTICE.md) · [Custom driver loader: libadrenotools (BSD-2-Clause)](third-party/libadrenotools/NOTICE.md)

@@ -141,7 +141,7 @@ final class GameDialog extends AlertDialog.Builder {
             for(int i=0;i<g.getChildCount();i++)faces(g.getChildAt(i),titleId,display,plain);
         }
     }
-    private static StateListDrawable buttonBack(float d,boolean red){
+    static StateListDrawable buttonBack(float d,boolean red){
         StateListDrawable bg=new StateListDrawable();
         GradientDrawable focused=new GradientDrawable();focused.setCornerRadius(3*d);
         focused.setColor(red?0x2eff7865:0x2ef6bf55);focused.setStroke(Math.round(2*d),0xfffff3da);
