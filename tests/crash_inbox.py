@@ -304,6 +304,98 @@ class Checkins(unittest.TestCase):
             self.assertEqual((total["open_now"], total["playing_now"]), (4, 1))  # 2 earlier + slow_open + fast_open
             with closing(sqlite3.connect(path)) as db:
                 self.assertIsNone(db.execute("SELECT 1 FROM devices WHERE id=?", (old["id"],)).fetchone())
+    def test_play_time_and_daily_counts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/"r.sqlite3"
+            day = 1_800_000_000 // 86400 * 86400
+            def one(playing=True, code=113, install=None):
+                return dict(id=install or str(uuid.uuid4()), version="84.7.0", version_code=code, android=34, device="thor",
+                            displays=2, playing=playing)
+            with closing(sqlite3.connect(path)) as db, db:
+                inbox.initialize(db, day)
+            a, b = one(), one()
+            # a: launcher, 10 minutes of play, back in the launcher, then a second session of 5 minutes.
+            for minute, playing in ((600,False),(601,True),(606,True),(611,True),(612,False),(615,True),(620,True)):
+                inbox.checkin(path, dict(a, playing=playing), day+minute*60)
+            # b: a gap past the 8-minute window is a new session, and the gap is not play time.
+            for minute in (610, 615, 640):
+                inbox.checkin(path, b, day+minute*60)
+            inbox.sample_usage(path, day+616*60)
+            inbox.sample_usage(path, day+700*60)
+            # An older app checks in every 10 minutes; its gaps still count.
+            old = one(code=100)
+            inbox.checkin(path, old, day+800*60)
+            inbox.checkin(path, old, day+810*60)
+            s = inbox.usage_stats(path, day+811*60)
+            self.assertEqual(s["days"], [dict(day=inbox.utc_day(day), partial=True, new=3, opened=3, played=3, peak_playing=2,
+                peak_hour=10, avg_playing=1.0, minutes=30, sessions=5)])
+            self.assertEqual(s["playtime"], dict(minutes=dict(d1=30, d7=30, d30=30, all=30), sessions=dict(d1=5, d7=5, d30=5, all=5)))
+            stamp = inbox.utc_day(day)
+            self.assertEqual(s["hours"], [dict(hour=stamp+"T11:00Z", playing_max=0, playing_avg=0.0),
+                                          dict(hour=stamp+"T10:00Z", playing_max=2, playing_avg=2.0)])
+            self.assertEqual(s["players"], dict(installs_ever=3, opened=dict(d1=3, d7=3, d30=3), played=dict(d1=3, d7=3, d30=3),
+                open_now=1, playing_now=1, peak=dict(playing=2, at=stamp+"T10:00Z")))
+            self.assertEqual((s["sample_minutes"], s["history_since"]), (1, stamp))
+            # Across midnight the minutes are split, the session stays on the day it started, and a counts on both days.
+            inbox.checkin(path, dict(a), day+86400-60)
+            inbox.checkin(path, dict(a), day+86400+240)
+            inbox.checkin(path, dict(a, playing=False), day+86400+300)
+            today, yesterday = inbox.usage_stats(path, day+86400+300)["days"]
+            self.assertEqual((today["new"], today["opened"], today["played"], today["minutes"], today["sessions"]), (0,1,1,4,0))
+            self.assertEqual((yesterday["minutes"], yesterday["sessions"], "partial" in yesterday), (31,6,False))
+            # A device asleep for nine hours with the game open: only the awake minutes on either side count.
+            sleeper = one()
+            for minute in (400, 405, 405+540, 405+545):
+                inbox.checkin(path, sleeper, day+86400+minute*60)
+            s = inbox.usage_stats(path, day+86400+950*60)
+            self.assertEqual((s["days"][0]["minutes"], s["days"][0]["sessions"]), (14,2))
+            # The last 24 hours reach back past midnight but leave out yesterday morning's play.
+            self.assertEqual((s["playtime"]["minutes"]["d1"], s["playtime"]["minutes"]["d7"]), (15,45))
+            # Forgetting old installs and hours leaves the all-time figures alone.
+            later = day+200*86400
+            inbox.checkin(path, one(playing=False), later)
+            inbox.sample_usage(path, later)
+            s = inbox.usage_stats(path, later)
+            self.assertEqual((s["players"]["installs_ever"], s["players"]["played"]["d30"], s["playtime"]["minutes"]["all"],
+                              s["playtime"]["minutes"]["d30"]), (5,0,45,0))
+            self.assertEqual(len(inbox.usage_stats(path, later, days=1)["days"]), 1)
+            with closing(sqlite3.connect(path)) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM usage_hours").fetchone()[0], 1)
+                self.assertNotIn(a["id"], "\n".join(db.iterdump()))
+
+    def test_daily_counts_start_from_an_existing_database(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/"r.sqlite3"
+            day = 1_800_000_000 // 86400 * 86400
+            now = day+3600
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute("""CREATE TABLE devices (id TEXT PRIMARY KEY, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL,
+                    last_playing INTEGER, version TEXT, version_code INTEGER, android INTEGER, device TEXT, displays INTEGER)""")
+                here = str(uuid.uuid4())
+                db.executemany("INSERT INTO devices VALUES (?,?,?,?,'84.7.0',113,34,'thor',2)", [
+                    (here, day-3*86400, day+1800, day-86400), (str(uuid.uuid4()), day-3*86400, day+60, day+60),
+                    (str(uuid.uuid4()), day-86400, day-80000, None)])
+                inbox.initialize(db, now)
+                inbox.initialize(db, now+60)  # a restart changes nothing
+            report = dict(id=here, version="84.7.0", version_code=113, android=34, device="thor", displays=2, playing=True)
+            inbox.checkin(path, report, now)
+            s = inbox.usage_stats(path, now)
+            self.assertEqual([(r["new"], r["opened"], r["played"]) for r in s["days"]], [(0,2,2),(1,None,None),(2,None,None)])
+            self.assertEqual((s["players"]["installs_ever"], s["players"]["played"]["d1"]), (3,2))
+
+    def test_stats_route_needs_the_reader_key(self):
+        with tempfile.TemporaryDirectory() as folder, inbox_transport() as (server, request):
+            server.database, server.reader = Path(folder)/"r.sqlite3", "k"*43
+            with closing(sqlite3.connect(server.database)) as db, db:
+                inbox.initialize(db)
+            self.assertEqual(request("GET", "/v1/stats")[0], 401)
+            status, body, *_ = request("GET", "/v1/stats", auth=server.reader)
+            self.assertEqual((status, set(json.loads(body))),
+                             (200, {"made","sample_minutes","history_since","players","playtime","days","hours"}))
+            self.assertEqual(request("GET", "/v1/stats?days=30", auth=server.reader)[0], 200)
+            for bad in ("days=0", "days=x", "days=30&days=2", "other=1"):
+                self.assertEqual(request("GET", "/v1/stats?"+bad, auth=server.reader)[0], 400)
+
 
 if __name__ == "__main__":
     unittest.main()

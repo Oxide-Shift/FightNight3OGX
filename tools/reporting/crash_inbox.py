@@ -36,6 +36,8 @@ CHECKIN_MAX_DEVICES = 500000
 NOW_SECONDS = 15*60  # apps before FAST_CHECKIN_CODE check in every 10 minutes while open
 NOW_SECONDS_FAST = 8*60  # from FAST_CHECKIN_CODE the app checks in every 5 minutes (DeviceCheckin.INTERVAL_MS)
 FAST_CHECKIN_CODE = 110
+SAMPLE_SECONDS = 60  # how often the number playing now is read for peaks and averages
+HOURS_KEEP_DAYS = 32  # hourly counts; the daily ones are kept for good
 # Player problem reports (Alpha 84.4+): a game report with exit 0 and the kind of problem the player picked.
 PROBLEMS = {"sound", "graphics", "controls", "slow", "other"}
 # The player's optional note on a problem report (Alpha 84.5+, owner 2026-12-05): one line of printable text, any
@@ -208,15 +210,131 @@ def checkin(path, report, now=None):
     with closing(sqlite3.connect(path, timeout=3)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         db.execute("DELETE FROM devices WHERE last_seen < ?", (now - CHECKIN_KEEP_DAYS*86400,))
-        known = db.execute("SELECT 1 FROM devices WHERE id=?", (report["id"],)).fetchone()
+        known = db.execute("SELECT last_seen,last_playing,version_code FROM devices WHERE id=?", (report["id"],)).fetchone()
         if not known and db.execute("SELECT COUNT(*) FROM devices").fetchone()[0] >= CHECKIN_MAX_DEVICES:
             raise OverflowError("device table full")
+        count_usage(db, report, known, now)
         db.execute("""INSERT INTO devices (id,first_seen,last_seen,last_playing,version,version_code,android,device,displays,language,maker,model)
             VALUES (:id,:now,:now,:playing,:version,:version_code,:android,:device,:displays,:language,:maker,:model)
             ON CONFLICT(id) DO UPDATE SET last_seen=:now, last_playing=coalesce(:playing,last_playing),
               version=:version, version_code=:version_code, android=:android, device=:device, displays=:displays,
               language=coalesce(:language,language), maker=coalesce(:maker,maker), model=coalesce(:model,model)""",
                    dict(report, now=now, playing=playing))
+
+
+def utc_day(now):
+    return time.strftime("%Y-%m-%d", time.gmtime(now))
+
+
+def usage_rows(db, now):
+    """Make sure the day and hour holding `now` have their rows."""
+    db.execute("INSERT OR IGNORE INTO usage_days (day) VALUES (?)", (utc_day(now),))
+    db.execute("INSERT OR IGNORE INTO usage_hours (hour) VALUES (?)", (now - now % 3600,))
+
+
+def count_usage(db, report, before, now):
+    """Add one check-in to the totals. `before` is the install's (last_seen, last_playing, version_code), or None.
+
+    Only counts are kept per day and hour: whether this install was already counted today comes from its own last-seen
+    and last-playing times. Play time is the gap between two check-ins in a row with the game running, so the minutes
+    after the last check-in of a session are not counted; a gap longer than the "now" window starts a new session. The
+    app stops checking in while it is in the background or the device sleeps, so a long sleep is never play time."""
+    midnight = now - now % 86400
+    seen, played, code = before or (None, None, None)
+    playing = report["playing"]
+    window = NOW_SECONDS_FAST if (code or 0) >= FAST_CHECKIN_CODE else NOW_SECONDS
+    going_on = playing and played is not None and played == seen and 0 <= now - played <= window
+    usage_rows(db, now)
+    db.execute("UPDATE usage_days SET new=new+?, opened=opened+?, played=played+?, sessions=sessions+? WHERE day=?",
+               (before is None, seen is None or seen < midnight, playing and (played is None or played < midnight),
+                playing and not going_on, utc_day(now)))
+    if playing and not going_on:
+        db.execute("UPDATE usage_hours SET sessions=sessions+1 WHERE hour=?", (now - now % 3600,))
+    while going_on and played < now:
+        # A gap across the hour, or across midnight, goes to both sides.
+        end = min(now, played - played % 3600 + 3600)
+        usage_rows(db, played)
+        db.execute("UPDATE usage_days SET seconds=seconds+? WHERE day=?", (end-played, utc_day(played)))
+        db.execute("UPDATE usage_hours SET seconds=seconds+? WHERE hour=?", (end-played, played - played % 3600))
+        played = end
+
+
+PLAYING_NOW = """SELECT count(*) FROM devices WHERE last_seen>=:now AND last_playing>=
+    (CASE WHEN coalesce(version_code,0)>=:fast_code THEN :fast ELSE :now END)"""
+
+
+def sample_usage(path, now=None):
+    """One reading of how many are playing right now, for the day's peak and average."""
+    now = int(time.time()) if now is None else now
+    with closing(sqlite3.connect(path, timeout=3)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        playing = db.execute(PLAYING_NOW, dict(now=now-NOW_SECONDS, fast=now-NOW_SECONDS_FAST,
+                                               fast_code=FAST_CHECKIN_CODE)).fetchone()[0]
+        usage_rows(db, now)
+        db.execute("DELETE FROM usage_hours WHERE hour < ?", (now - HOURS_KEEP_DAYS*86400,))
+        db.execute("""UPDATE usage_days SET samples=samples+1, playing_sum=playing_sum+:n,
+            peak_hour=CASE WHEN peak_playing IS NULL OR :n>peak_playing THEN :hour ELSE peak_hour END,
+            peak_playing=max(coalesce(peak_playing,0),:n) WHERE day=:day""",
+                   dict(n=playing, hour=now % 86400 // 3600, day=utc_day(now)))
+        db.execute("""UPDATE usage_hours SET samples=samples+1, playing_sum=playing_sum+:n,
+            playing_max=max(playing_max,:n) WHERE hour=:hour""", dict(n=playing, hour=now - now % 3600))
+
+
+def sample_forever(path):
+    while True:
+        try:
+            sample_usage(path)
+        except sqlite3.Error:
+            pass  # a busy database only costs one reading
+        time.sleep(SAMPLE_SECONDS)
+
+
+def usage_stats(path, now=None, days=400):
+    """Players and play time in the shape RecompStats asks every inbox for (its STATS_PLAN.md). Counts only."""
+    now = int(time.time()) if now is None else now
+    total = device_rows(path, now)[0]
+    this_hour = now - now % 3600
+    spans = (("d1", 1), ("d7", 7), ("d30", 30))
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True)) as db:
+        db.row_factory = sqlite3.Row
+        since = utc_day(db.execute("SELECT started FROM usage_start").fetchone()[0])
+        ever, seconds, sessions = db.execute("""SELECT coalesce(sum(new),0), coalesce(sum(seconds),0),
+            coalesce(sum(sessions),0) FROM usage_days""").fetchone()
+        def installs(column):
+            return {name: db.execute(f"SELECT count(*) FROM devices WHERE {column}>=?", (now-n*86400,)).fetchone()[0]
+                    for name, n in spans}
+        players = dict(installs_ever=ever, opened=installs("last_seen"), played=installs("last_playing"),
+                       open_now=total["open_now"] or 0, playing_now=total["playing_now"] or 0)
+        peak = db.execute("""SELECT day, peak_hour, peak_playing FROM usage_days WHERE peak_playing>0
+            ORDER BY peak_playing DESC, day LIMIT 1""").fetchone()
+        if peak:
+            players["peak"] = dict(playing=peak["peak_playing"], at=f"{peak['day']}T{peak['peak_hour']:02d}:00Z")
+        minutes, counts = {}, {}
+        for name, n in spans:
+            # The last 24, 168 or 720 clock hours, the current one included.
+            row = db.execute("SELECT coalesce(sum(seconds),0), coalesce(sum(sessions),0) FROM usage_hours WHERE hour>?",
+                             (this_hour-n*86400,)).fetchone()
+            minutes[name], counts[name] = round(row[0]/60), row[1]
+        minutes["all"], counts["all"] = round(seconds/60), sessions
+        listed = []
+        for row in db.execute("SELECT * FROM usage_days ORDER BY day DESC LIMIT ?", (days,)):
+            # Days before counting began only have their new installs.
+            known = row["day"] >= since
+            out = dict(day=row["day"], new=row["new"],
+                opened=row["opened"] if known else None, played=row["played"] if known else None,
+                peak_playing=row["peak_playing"], peak_hour=row["peak_hour"],
+                avg_playing=round(row["playing_sum"]/row["samples"], 2) if row["samples"] else None,
+                minutes=round(row["seconds"]/60) if known else None, sessions=row["sessions"] if known else None)
+            if row["day"] == utc_day(now):
+                out["partial"] = True
+            listed.append(out)
+        hours = [dict(hour=time.strftime("%Y-%m-%dT%H:00Z", time.gmtime(row["hour"])), playing_max=row["playing_max"],
+                      playing_avg=round(row["playing_sum"]/row["samples"], 2))
+                 for row in db.execute("SELECT * FROM usage_hours WHERE hour>? AND samples>0 ORDER BY hour DESC",
+                                       (this_hour-168*3600,))]
+    return dict(made=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), sample_minutes=SAMPLE_SECONDS//60,
+                history_since=since, players=players, playtime=dict(minutes=minutes, sessions=counts),
+                days=listed, hours=hours)
 
 
 def device_rows(path, now=None):
@@ -252,7 +370,7 @@ def device_rows(path, now=None):
         return rows
 
 
-def initialize(db):
+def initialize(db, now=None):
     db.execute("""CREATE TABLE IF NOT EXISTS reports (
         id TEXT PRIMARY KEY, received INTEGER NOT NULL, version TEXT, component TEXT,
         exit INTEGER, pc TEXT, event TEXT, round INTEGER, height INTEGER, renderer TEXT, android INTEGER)""")
@@ -274,6 +392,26 @@ def initialize(db):
     for column in ("language", "maker", "model"):   # added later; older rows have none
         if column not in have:
             db.execute(f"ALTER TABLE devices ADD COLUMN {column} TEXT")
+    # Counts per UTC day, kept for good (owner 2026-12-26). No install IDs in here.
+    db.execute("""CREATE TABLE IF NOT EXISTS usage_days (
+        day TEXT PRIMARY KEY, new INTEGER NOT NULL DEFAULT 0, opened INTEGER NOT NULL DEFAULT 0,
+        played INTEGER NOT NULL DEFAULT 0, sessions INTEGER NOT NULL DEFAULT 0,
+        seconds INTEGER NOT NULL DEFAULT 0, samples INTEGER NOT NULL DEFAULT 0, playing_sum INTEGER NOT NULL DEFAULT 0,
+        peak_playing INTEGER, peak_hour INTEGER)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS usage_hours (
+        hour INTEGER PRIMARY KEY, sessions INTEGER NOT NULL DEFAULT 0, seconds INTEGER NOT NULL DEFAULT 0,
+        samples INTEGER NOT NULL DEFAULT 0, playing_sum INTEGER NOT NULL DEFAULT 0, playing_max INTEGER NOT NULL DEFAULT 0)""")
+    db.execute("CREATE TABLE IF NOT EXISTS usage_start (started INTEGER NOT NULL)")
+    if not db.execute("SELECT 1 FROM usage_start").fetchone():
+        # First run: new installs per day are already known, and so is who opened or played today.
+        now = int(time.time()) if now is None else now
+        midnight = now - now % 86400
+        db.execute("INSERT INTO usage_start VALUES (?)", (midnight,))
+        db.execute("INSERT INTO usage_days (day,new) SELECT date(first_seen,'unixepoch'),count(*) FROM devices GROUP BY 1")
+        db.execute("INSERT OR IGNORE INTO usage_days (day) VALUES (?)", (utc_day(now),))
+        db.execute("""UPDATE usage_days SET opened=(SELECT count(*) FROM devices WHERE last_seen>=:t),
+            played=(SELECT count(*) FROM devices WHERE last_playing>=:t) WHERE day=:day""",
+                   dict(t=midnight, day=utc_day(now)))
 
 
 def accept(path, report, importing=False, detailed=False, rich=False, extended=False, v4=False):
@@ -356,7 +494,7 @@ class Inbox(BaseHTTPRequestHandler):
         if self.path in ("/v1/health","/v2/health"):
             return self.respond(200)
         route = urlsplit(self.path)
-        if route.path not in ("/v1/digest", "/v1/import-digest", "/v1/crashes", "/v2/imports", "/v1/devices"):
+        if route.path not in ("/v1/digest", "/v1/import-digest", "/v1/crashes", "/v2/imports", "/v1/devices", "/v1/stats"):
             return self.respond(404)
         expected = "Bearer " + self.server.reader
         supplied = self.headers.get("Authorization", "")
@@ -364,6 +502,11 @@ class Inbox(BaseHTTPRequestHandler):
             return self.respond(401)
         if route.path == "/v1/devices":
             rows = device_rows(self.server.database.resolve())
+        elif route.path == "/v1/stats":
+            days = re.fullmatch(r"(?:days=([1-9][0-9]{0,4}))?", route.query)
+            if not days:
+                return self.respond(400)
+            rows = usage_stats(self.server.database.resolve(), days=int(days[1] or 400))
         elif route.path in ("/v1/crashes","/v2/imports"):
             try:
                 filters = parse_qs(route.query, strict_parsing=True, max_num_fields=2)
@@ -559,6 +702,7 @@ def main():
         if len(server.reader) < 40:
             raise ValueError("Invalid private digest key")
         server.database = args.database
+        threading.Thread(target=sample_forever, args=(args.database,), daemon=True).start()
         server.serve_forever()
 
 
