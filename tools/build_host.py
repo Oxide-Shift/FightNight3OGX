@@ -161,6 +161,9 @@ def main():
     # One DISPATCH_LEVEL context at a time: DPCs and the USB ISR wait for game threads at raised IRQL.
     subprocess.run(["git", "apply", "--no-index", "--whitespace=nowarn", "-"], cwd=patched, check=True,
                    input=(patches / "fight-dispatch-gate.patch").read_bytes().replace(b"\r\n", b"\n"))
+    # The sound chip's interrupt takes its turn too, and a looping voice that fell off the lists comes back.
+    subprocess.run(["git", "apply", "--no-index", "--whitespace=nowarn", "-"], cwd=patched, check=True,
+                   input=(patches / "fight-voice-interrupt.patch").read_bytes().replace(b"\r\n", b"\n"))
     # The console language the game reads (FNR3_LANGUAGE from Fight Setup; English when unset).
     subprocess.run(["git", "apply", "--no-index", "--whitespace=nowarn", "-"], cwd=patched, check=True,
                    input=(patches / "fight-language.patch").read_bytes().replace(b"\r\n", b"\n"))

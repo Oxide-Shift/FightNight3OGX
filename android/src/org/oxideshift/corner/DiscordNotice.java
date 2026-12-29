@@ -17,6 +17,7 @@ final class DiscordNotice {
     static final String TEXT="We have a Discord now, and it's new, so come say hi. Get help with your setup, show off your knockouts, "
             +"tell us what you play on, and share your ideas for what comes next.\n\nThe link stays at the bottom of Fight Setup.";
     static final String JOIN="Join the Discord";
+    static final String NO_BROWSER="This device has no browser to open the link. On your phone or computer, go to:";
     private final SharedPreferences store;
 
     DiscordNotice(Activity activity){store=activity.getSharedPreferences("discord-notice",Activity.MODE_PRIVATE);}
@@ -34,6 +35,10 @@ final class DiscordNotice {
     }
     static void open(Activity activity){
         try{activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(URL)));}
-        catch(android.content.ActivityNotFoundException ignored){}
+        catch(android.content.ActivityNotFoundException noBrowser){
+            // Some handhelds have no browser: give the player something to type on another device.
+            new GameDialog(activity).setTitle(Lang.tr(activity,"Join our Discord")).setMessage(Lang.tr(activity,NO_BROWSER)+"\n\n"+URL.substring("https://".length()))
+                    .setPositiveButton(Lang.tr(activity,"OK"),null).show();
+        }
     }
 }

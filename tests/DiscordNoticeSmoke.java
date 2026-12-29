@@ -10,7 +10,7 @@ final class DiscordNoticeSmoke {
         check(!DiscordNotice.due(false,false,true),"not before the game is ready");
         check(!DiscordNotice.due(false,true,false),"not before the first game");
         check(DiscordNotice.URL.equals("https://oxideshift.com/discord"),"the project's own address");
-        for(String text:new String[]{DiscordNotice.TITLE,DiscordNotice.TEXT,DiscordNotice.JOIN,"Join our Discord","Not now",DiscImport.OWN_APP,DiscImport.OWN_SOURCE})
+        for(String text:new String[]{DiscordNotice.TITLE,DiscordNotice.TEXT,DiscordNotice.JOIN,DiscordNotice.NO_BROWSER,"Join our Discord","Not now",DiscImport.OWN_APP,DiscImport.OWN_SOURCE})
             check(!Lang.tr(Lang.FR,text).equals(text),"French: "+text);
         // Files players picked instead of the disc.
         check(DiscImport.noDisc(Arrays.asList("META-INF/A.RSA","AndroidManifest.xml","classes.dex")).equals(DiscImport.OWN_APP),"an APK");

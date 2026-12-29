@@ -1,0 +1,52 @@
+--- a/apu_core.c
++++ b/apu_core.c
+@@ -179,7 +179,18 @@ static void apu_deliver_irq(MCPXAPUState *d)
+     g_esp -= 4; *(uint32_t *)(XBOX_HOST(g_esp)) = context;
+     g_esp -= 4; *(uint32_t *)(XBOX_HOST(g_esp)) = kint;
+     g_esp -= 4; *(uint32_t *)(XBOX_HOST(g_esp)) = 0xDEADBEEFu;
+-    { int _irql = xbox_IrqlEnterInterrupt(16); fn(); xbox_IrqlLeaveInterrupt(_irql); }
++    /* The IRQL check above leaves a window in which a game thread can raise, and
++     * the routine unlinks finished voices from lists that thread edits: two edits
++     * at once dropped the title's one mixing buffer, so all sound stopped and the
++     * game waited for ever for speech to end. The gate makes them take turns
++     * (native/dispatch_gate.c). d->lock is not held here. */
++    {
++        extern int fight_gate_enter(void);
++        extern void fight_gate_leave(int);
++        int gate = fight_gate_enter();
++        int _irql = xbox_IrqlEnterInterrupt(16); fn(); xbox_IrqlLeaveInterrupt(_irql);
++        fight_gate_leave(gate);
++    }
+     xbox_worker_stack_free(slot);
+     qemu_mutex_lock(&d->lock);
+ 
+--- a/apu_vp.c
++++ b/apu_vp.c
+@@ -1181,6 +1181,27 @@ void mcpx_apu_vp_frame(MCPXAPUState *d,
+ {
+     memset(d->vp.sample_buf, 0, sizeof(d->vp.sample_buf));
+ 
++    /* About three times a second: a looping voice missing at two checks in a row
++     * was dropped by a broken link. Put it back (voice_list.h). */
++    static unsigned frames;
++    static VoiceVisits missing;
++    if (!(++frames & 511)) {
++        VoiceVisits before = missing;
++        if (find_lost_voices(d, &missing)) {
++            extern int fight_gate_enter(void);
++            extern void fight_gate_leave(int);
++            int gate = fight_gate_enter();
++            unsigned back = rejoin_lost_voices(d, &before);
++            fight_gate_leave(gate);
++            if (back) {
++                static unsigned times;
++                if (++times <= 8 || !(times & (times - 1)))
++                    fprintf(stderr, "[Fight Night] sound: %u looping voices were off the list and are back (%u)\n",
++                            back, times);
++            }
++        }
++    }
++
+     for (int list = 0; list < 3; list++) {
+         hwaddr top, current, next;
+         top = voice_list_regs[list].top;

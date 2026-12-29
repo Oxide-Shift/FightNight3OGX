@@ -43,7 +43,7 @@ final class FightMenu extends LinearLayout {
     final TextView backupStatus;
     final Button saveFolder;
     final Spinner rumble;
-    final Spinner renderer,resolution,aspect,displayRoute,animations,gpuDriver;
+    final Spinner renderer,resolution,displayRoute,animations,gpuDriver;
     /** Custom GPU driver row (Adreno only): the installed driver's name, and what its buttons do. */
     private final TextView driverStatus;
     private final Button driverGet,driverPick,driverRemove;
@@ -54,7 +54,7 @@ final class FightMenu extends LinearLayout {
     int vulkanVersion;
     /** Runs after the player changes the button map; the new map is already in prefs ("padMap"). */
     Runnable padMapChanged;
-    final PresetStrip quality,pacing;
+    final PresetStrip quality,pacing,aspect;
     final Switch antiAlias;
     final ToggleButton vsync;
     private GraphicsPreset preset;
@@ -177,9 +177,13 @@ final class FightMenu extends LinearLayout {
         settingsBody.addView(quality);
         pacing.animated=motion::on;quality.animated=motion::on;
         qualityHint=label("",14,MUTED);qualityHint.setPadding(0,dp(6),0,dp(4));settingsBody.addView(qualityHint);
+        section("PICTURE SHAPE");
+        ScreenShape.chooseDefault(prefs,c);
+        aspect=new PresetStrip(c,"Picture shape",new String[]{"Widescreen 16:9","Original 4:3"},prefs.getInt(ScreenShape.KEY,ScreenShape.WIDE)==ScreenShape.ORIGINAL?1:0,
+                index->prefs.edit().putInt(ScreenShape.KEY,index).apply());
+        aspect.animated=motion::on;settingsBody.addView(aspect);
         LinearLayout format=row();
         resolution=choice(format,"Resolution",new String[]{"480p","720p","1080p","Fit screen","900p upscaled"},"resolution",0);
-        aspect=choice(format,"Aspect ratio",new String[]{"16:9 widescreen","4:3 original"},"aspect",0);
         divider(settingsBody,14);
 
         graphicsDetails=column();advanced=disclosure("Advanced graphics",graphicsDetails);
@@ -653,7 +657,8 @@ final class FightMenu extends LinearLayout {
         vsync.setTextOn(tr("VSync  On"));vsync.setTextOff(tr("VSync  Off"));vsync.setText(vsync.isChecked()?vsync.getTextOn():vsync.getTextOff());
         quality.relabel(new String[]{tr("Low"),tr("Medium"),tr("High")});
         pacing.relabel(new String[]{tr("30 FPS"),tr("45 FPS"),tr("60 FPS")});
-        for(Spinner picker:new Spinner[]{renderer,resolution,aspect,rumble,displayRoute,animations,launcherLanguage,gameLanguage,gpuDriver}){
+        aspect.relabel(new String[]{tr("Widescreen 16:9"),tr("Original 4:3")});
+        for(Spinner picker:new Spinner[]{renderer,resolution,rumble,displayRoute,animations,launcherLanguage,gameLanguage,gpuDriver}){
             ((ArrayAdapter<?>)picker.getAdapter()).notifyDataSetChanged();
         }
         bay.language(lang);
@@ -696,7 +701,7 @@ final class FightMenu extends LinearLayout {
             Typeface plain=DiscFonts.plain(game);
             post(()->{
                 faces=fonts;launcherBody=plain;applyFonts(panel);bay.fonts(displayFace(),body());
-                for(Spinner picker:new Spinner[]{renderer,resolution,aspect,rumble,displayRoute,animations,gpuDriver})
+                for(Spinner picker:new Spinner[]{renderer,resolution,rumble,displayRoute,animations,gpuDriver})
                     ((ArrayAdapter<?>)picker.getAdapter()).notifyDataSetChanged();
             });
             Bitmap title=art(game,"xldstr.bin"),photo=art(game,"xldout.bin"),portrait=art(game,"xpreload.bin");

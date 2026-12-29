@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.oxideshift.corner" android:versionCode="114" android:versionName="84.8.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.oxideshift.corner" android:versionCode="115" android:versionName="84.9.0">
     <queries><package android:name="com.rfandango.haku_x"/></queries>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.INTERNET"/>

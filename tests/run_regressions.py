@@ -32,7 +32,7 @@ def main():
         javac=args.jdk/"bin/javac.exe"
         java=args.jdk/"bin/java.exe"
         java_suites=["GraphicsStartupSmoke","LaunchRecoveryTest","CornerControlsSmoke","FightBroadcastSmoke","RingsidePromptSmoke","CutmanStrokeSmoke",
-               "HakuSaveSmoke","ProfileSavesSmoke","DisplayCadenceSmoke","MenuStripSmoke","ControllerInputSmoke","FightEventsSmoke","CommandPipeSmoke","SessionSleepSmoke","ReleaseVersionSmoke","ReleaseAssetSmoke","DiscTraxSmoke","AchievementsSmoke","CalloutRumbleSmoke","BetweenRoundsSmoke","DiagnosticTailSmoke","LoadingCardSmoke","FightRecordSmoke","PlayNowPickSmoke","DeviceMatchSmoke","VenueCaptionSmoke","VulkanSupportSmoke","BuildProgressSmoke","LangSmoke","BreadcrumbSmoke","DeviceCheckinSmoke","ProblemNoteSmoke","ReviewPromptSmoke","DiscordNoticeSmoke","GpuDriverSmoke","DriverCatalogSmoke"]
+               "HakuSaveSmoke","ProfileSavesSmoke","DisplayCadenceSmoke","MenuStripSmoke","ControllerInputSmoke","FightEventsSmoke","CommandPipeSmoke","SessionSleepSmoke","ReleaseVersionSmoke","ReleaseAssetSmoke","DiscTraxSmoke","AchievementsSmoke","CalloutRumbleSmoke","BetweenRoundsSmoke","DiagnosticTailSmoke","LoadingCardSmoke","FightRecordSmoke","PlayNowPickSmoke","DeviceMatchSmoke","VenueCaptionSmoke","VulkanSupportSmoke","ScreenShapeSmoke","FolderAskSmoke","BuildProgressSmoke","LangSmoke","BreadcrumbSmoke","DeviceCheckinSmoke","ProblemNoteSmoke","ReviewPromptSmoke","DiscordNoticeSmoke","GpuDriverSmoke","DriverCatalogSmoke"]
         paths=[TESTS/(name+".java") for name in java_suites+["LinkSmoke","DiscInstallSmoke","SevenZipSmoke","RetailMenuStartupSmoke","CareerMenuSmoke"]]
         vendored=sorted((ROOT/"android/src/org/tukaani").rglob("*.java"))
         run([javac,"--release","8","-encoding","UTF-8","-cp",args.android_jar,"-d",out,*JAVA.glob("*.java"),*vendored,*paths])
@@ -132,6 +132,25 @@ def main():
         route_voice_stop(out)
         run([args.cc,*flags,"-I",args.build/"gen",TESTS/"voice_stop.c",stop,ROOT/"native/fight_data.c","-o",out/"voice_stop.exe"])
         run([out/"voice_stop.exe", *(["--benchmark"] if args.bench_voice_stop else [])])
+        # Two voices retired at once, by the sound interrupt and by a game thread, through the translated unlink.
+        parts=[]
+        for name in ("sub_004674C0","sub_0046CB0E"):
+            signature="void "+name+"(void)\n{"
+            for chunk in sorted((args.build/"gen").glob("recomp_0*.c")):
+                source=chunk.read_text(encoding="utf-8")
+                if signature in source:
+                    start=source.index(signature)
+                    parts.append(source[start:source.index("\n}",start)+2])
+                    break
+            else:
+                raise ValueError("Missing translated voice unlink "+name)
+        unlink=out/"retail_unlink.c"
+        unlink.write_text('#define RECOMP_GENERATED_CODE\n#include "recomp_types.h"\n'
+            '#undef RECOMP_ICALL_SAFE_AT\n#define RECOMP_ICALL_SAFE_AT(t,s,site) unlink_import(site)\n'
+            'void unlink_import(uint32_t);void sub_004674C0(void);void sub_0046DD4C(void);\n'+"\n".join(parts),encoding="utf-8")
+        run([args.cc,*flags,"-I",args.build/"gen",TESTS/"voice_unlink.c",unlink,ROOT/"native/dispatch_gate.c","-o",out/"voice_unlink.exe"])
+        run([out/"voice_unlink.exe"])
+        assert "fight_gate_enter()" in (host/"runtime/apu_core.c").read_text(encoding="utf-8"), "The sound interrupt must take the dispatch gate"
         if args.vulkan_include:
             gpu=out/"gpu-compatibility.exe"
             run([args.cc,"-O2","-I",args.vulkan_include,TESTS/"gpu_compatibility.c","-o",gpu])
@@ -148,7 +167,7 @@ def main():
         peer=out/"corner-link.exe"
         run([args.cc,"-DCORNER_LINK_ONLY",ROOT/"native/corner_pipe.c","-o",peer])
         run([java,"-cp",cp,"org.oxideshift.corner.LinkSmoke",peer])
-        print(f"Passed {len(java_suites)} Java suites, {len(names)+3} native suites, scorecard and host link with {len(frames)} menu/ring captures.")
+        print(f"Passed {len(java_suites)} Java suites, {len(names)+4} native suites, scorecard and host link with {len(frames)} menu/ring captures.")
 
 if __name__=="__main__":
     main()

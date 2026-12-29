@@ -275,6 +275,8 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             if(backups.selectionPending())configureBackupFolder(backups.folder());
             return;
         }
+        if(!FolderAsk.due(prefs,System.currentTimeMillis()))return;
+        FolderAsk.asked(prefs,System.currentTimeMillis());
         new GameDialog(this).setTitle(tr("Where should we back up your career?"))
                 .setMessage(tr("Choose a folder you can find after reinstalling. Each profile gets its own backup folder. On a fresh install, we\u2019ll restore your most recent career from here."))
                 .setPositiveButton(tr("Choose folder"),(d,w)->chooseBackupFolder())
@@ -605,7 +607,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             GpuDriver driver=menu.customDriver()?GpuDriver.installed(base):null;
             if(driver!=null)next.useDriver(driver,new File(getApplicationInfo().nativeLibraryDir));
             next.requestPipelinedFrames(prefs.getBoolean("pipelinedFrames",false));
-            next.setWidescreen(menu.aspect.getSelectedItemPosition()==0);
+            next.setWidescreen(menu.aspect.index()==0);
             next.setLanguage(Lang.xbox(Lang.game(prefs,DiscRegion.pal(xbe))));
             next.setVideo(height,quality,menu.renderer.getSelectedItemPosition()==1);
             engine.session=next;engine.note="Starting original Xbox";backups.start(save);

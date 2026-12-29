@@ -101,7 +101,7 @@ final class Lang {
         fr("Low","Basse");fr("Medium","Moyenne");fr("High","Haute");
         fr("Frame rate","Images par seconde");fr("Graphics quality","Qualité graphique");
         fr("Resolution","Résolution");fr("Fit screen","Adapter à l'écran");fr("900p upscaled","900p agrandi");
-        fr("Aspect ratio","Format d'image");fr("16:9 widescreen","16:9 écran large");fr("4:3 original","4:3 d'origine");
+        fr("PICTURE SHAPE","FORMAT D'IMAGE");fr("Picture shape","Format d'image");fr("Widescreen 16:9","Écran large 16:9");fr("Original 4:3","Original 4:3");
         fr("Advanced graphics","Graphismes avancés");
         fr("Renderer","Rendu");fr("Software (480p)","Logiciel (480p)");
         fr("Vulkan (general shaders)","Vulkan (shaders génériques)");fr("Vulkan (shared GPU frames)","Vulkan (images GPU partagées)");
@@ -257,6 +257,7 @@ final class Lang {
         fr("Come talk in our corner","Venez discuter dans notre coin");fr("Join the Discord","Rejoindre le Discord");fr("Join our Discord","Rejoindre notre Discord");
         fr(DiscordNotice.TEXT,"Nous avons maintenant un Discord, et il est tout neuf, alors passez dire bonjour. Trouvez de l'aide, montrez vos K.-O., "
                 +"dites-nous sur quoi vous jouez et proposez la suite.\n\nLe lien reste en bas de la préparation du combat.");
+        fr(DiscordNotice.NO_BROWSER,"Cet appareil n'a pas de navigateur pour ouvrir le lien. Sur votre téléphone ou votre ordinateur, allez à :");
         fr(DiscImport.OWN_APP,"C'est une application Android (peut-être ce jeu lui-même), pas le disque. Choisissez votre propre ISO de l'édition Xbox originale.");
         fr(DiscImport.OWN_SOURCE,"C'est le code source du projet, pas le disque. Choisissez votre propre ISO de l'édition Xbox originale.");
         fr("Rate it on Recompa","Noter sur Recompa");fr("Not now","Plus tard");fr("Don't ask again","Ne plus demander");
