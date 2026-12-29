@@ -104,8 +104,6 @@ final class DriverCatalog {
                 2642349,"9615c9ec2a43e65460ad3661cdac52591ccf9ffd282c1262dfe754b19d586bfa","740-740","For Samsung One UI on Snapdragon 8 Gen 2; fixes screen glitches"),
         row("Banners Turnip AIO","The412Banner/Banners-Turnip","v27.0.0-20261219-r6","Turnip-v27.0.0-20261219-r6-Banners-AIO.zip",
                 2713922,"f58a7fbee4f1edf86af748ddb179cc8fa11539e8cb8de2a40cd13a518d9c2888","600-899","Automatic Mesa build, not tested by its author"),
-        new Entry("Mesa Turnip 26.3.1","v3kt0r-87/Mesa-Turnip-Builder","04_dec_2026-gcc","Turnip-26.3.1-gcc-EMULATOR.zip",
-                2643042,"f39474df5fde333108694638b3dece32184ddde47162256272b5f0215bb47cfd","600-799","Built from the stable Mesa branch",34),
         row("Turnip Oct 2025","Weab-chan/freedreno_turnip-CI","25.3.0-devel_bbdd688","turnip_Oct-11-2025_bbdd688.zip",
                 3372882,"2c49537d049fdfc9efa09f8f242c72596d4e1d059212a0c60681c3248674dcd6","600-799","Widely used older build"),
         row("Turnip Oct 2025 One UI","Weab-chan/freedreno_turnip-CI","25.3.0-devel_bbdd688","turnip_Oct-12-2025_bbdd688_8g2_ui_glitch.zip",

@@ -34,6 +34,8 @@ final class FightMenu extends LinearLayout {
     private final Button play,disc,save,exportSave,settings,advanced,settingsToggle;
     private final ActionPlate playPlate,discPlate;
     final Button card,defaultSave,updates,problem;
+    /** Set by the activity: opens the project's Discord page. */
+    Runnable openDiscord;
     /** Set by the activity: a finished game can be reported, and what tapping "Report a problem" does. */
     boolean problemAvailable;
     Runnable reportProblem;
@@ -248,6 +250,9 @@ final class FightMenu extends LinearLayout {
                 +"No name, account, location or saves.",13,MUTED);
         usageNote.setPadding(dp(9),0,dp(6),dp(6));privacy.addView(usageNote);
         into=panel;
+        divider(panel,8);
+        Button community=link("Join our Discord",()->{if(openDiscord!=null)openDiscord.run();});
+        LayoutParams communitySlot=new LayoutParams(-2,dp(46));communitySlot.leftMargin=dp(9);panel.addView(community,communitySlot);
         settingsToggle.setVisibility(GONE);settingsCaption.setVisibility(GONE);
         if(Lang.FR.equals(lang))relabel();
         applyFonts(panel);

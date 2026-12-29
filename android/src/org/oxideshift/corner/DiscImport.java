@@ -47,6 +47,16 @@ final class DiscImport implements GameLibrary.Status {
         for(String ext:new String[]{"7z","rar","zip","chd","cci","cso","zar","xiso","iso","xbe","xex","img"})
             if(lower.endsWith("."+ext)){format=ext;return;}
     }
+    static final String OWN_APP="That's an Android app (maybe this one), not the game disc. Choose your own ISO of the original Xbox edition.";
+    static final String OWN_SOURCE="That's the project's source code, not the game disc. Choose your own ISO of the original Xbox edition.";
+    /** What a ZIP without a disc image is. Players have picked this app's own APK and its GitHub source ZIP. */
+    static String noDisc(java.util.Collection<String> names){
+        for(String name:names){
+            if(name.equals("AndroidManifest.xml"))return OWN_APP;
+            if(name.endsWith("/android/AndroidManifest.xml"))return OWN_SOURCE;
+        }
+        return "This ZIP contains no Xbox ISO. Choose an archive containing one .iso or .xiso file.";
+    }
     Failure explain(Exception e){
         if(e instanceof Failure){
             Failure failure=(Failure)e;

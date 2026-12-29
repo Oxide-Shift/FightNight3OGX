@@ -113,7 +113,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             catch(IOException e){android.util.Log.i("FightNight","Interrupted import cleanup will retry",e);}
         },"Fight Night import cleanup").start();
         crashReports=new CrashReports(this);
-        review=new ReviewPrompt(this);
+        review=new ReviewPrompt(this);discord=new DiscordNotice(this);
         checkin=new DeviceCheckin(this,prefs,this::active);
         backups=SaveBackups.get(this);
         if(!active() && !backups.selectionPending())backups.snapshot(saves());
@@ -163,7 +163,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             }
         };
         menu.removeDriver=this::removeDriver;
-        menu.reportProblem=this::reportProblem;
+        menu.openDiscord=()->DiscordNotice.open(this);menu.reportProblem=this::reportProblem;
         menu.languageChanged=this::refresh;
         menu.watch(engine.progress);
         // Player button map applies at once, also while Fight Setup sits over a live bout.
@@ -1110,8 +1110,18 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             // Honor any restore that was already requested before offering a new folder.
             if(!crashReports.showing() && (backups.selectionPending() || (ready && !needsGamePreparation())))
                 offerBackupFolder();
+            // One invitation to the Discord, for a player whose game is set up. The review ask waits for another time.
+            boolean invite=!discordQueued && DiscordNotice.due(discord.shown(),ready && !needsGamePreparation(),prefs.getBoolean("savePromptSeen",false));
+            if(invite && !crashReports.showing()){
+                discordQueued=true;reviewedAfter=session;
+                main.postDelayed(()->{
+                    if(hasWindowFocus() && !viewingGame && !viewingCard && !active() && !engine.importing && !updates.installing()
+                            && !crashReports.showing() && !isFinishing() && !isDestroyed())discord.show(this);
+                    else discordQueued=false;   // something else is up: try again later
+                },1500);
+            }
             // After a game: maybe ask for a Recompa review, once per ended session and never over another dialog.
-            if(session!=null && session!=reviewedAfter && !crashReports.showing()){
+            else if(session!=null && session!=reviewedAfter && !crashReports.showing()){
                 reviewedAfter=session;
                 main.postDelayed(()->{
                     if(hasWindowFocus() && !viewingGame && !active() && !crashReports.showing() && !isFinishing() && !isDestroyed())
@@ -1133,6 +1143,8 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
         }
     };
     private ReviewPrompt review;
+    private DiscordNotice discord;
+    private boolean discordQueued;
     private long lastTickAt;
     /** The ended session the review ask was last considered after, so it is checked once per game. */
     private CornerSession reviewedAfter;

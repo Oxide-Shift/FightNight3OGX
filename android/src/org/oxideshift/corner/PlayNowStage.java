@@ -54,8 +54,8 @@ final class PlayNowStage extends View {
         for(int k=0;k<RATINGS.length;k++){int a=rating(p,0,k),b=rating(p,1,k);if(a<0 || b<0 || a==b)continue;won[a>b?0:1]++;}
         return won;
     }
-    static String last(String name){if(name==null)return "";int s=name.lastIndexOf(' ');return s<0?name:name.substring(s+1);}
-    static String first(String name){if(name==null)return "";int s=name.lastIndexOf(' ');return s<0?"":name.substring(0,s);}
+    static String last(String name){return name==null?"":name.trim().substring(PlayNowPick.surnameAt(name.trim()));}
+    static String first(String name){return name==null?"":name.trim().substring(0,PlayNowPick.surnameAt(name.trim())).trim();}
 
     private String venue;private long venueAt;
     void show(Mode next,PlayNowPick p,String note){show(next,p,note,null);}

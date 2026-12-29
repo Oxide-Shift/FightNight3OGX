@@ -32,6 +32,11 @@ public final class PlayNowPickSmoke {
         check(blueSide.padIn(0)==0 && blueSide.padIn(1)==-1 && middle.padIn(0)==-1 && middle.padIn(1)==-1
                 && redSide.padIn(1)==0 && redSide.padIn(0)==-1 && p.padIn(0)==-1,"corner slots");
         check(p.sameBoxers(PlayNowPick.parse("7 "+blue+" 1 12 "+red+" 2 m")) && !p.sameBoxers(half),"same boxers");
-        System.out.println("Play Now selection: sides, names, records, bounds and malformed packets passed");
+        String[][] billed={{"ROY JONES JR","ROY","JONES JR"},{"Roy Jones Jr.","Roy","Jones Jr."},{"OSCAR DE LA HOYA","OSCAR","DE LA HOYA"},
+                {"MUHAMMAD ALI","MUHAMMAD","ALI"},{"SUGAR RAY LEONARD","SUGAR RAY","LEONARD"},{"JONES JR","","JONES JR"},{"JR","","JR"},
+                {"VAN SMITH","VAN","SMITH"},{"TEST","","TEST"},{"","",""},{" ROY JONES JR ","ROY","JONES JR"},{"A SMITH III","A","SMITH III"}};
+        for(String[] b:billed)check(PlayNowStage.first(b[0]).equals(b[1]) && PlayNowStage.last(b[0]).equals(b[2]),
+                "billing of "+b[0]+": "+PlayNowStage.first(b[0])+" / "+PlayNowStage.last(b[0]));
+        System.out.println("Play Now selection: sides, names, billing, records, bounds and malformed packets passed");
     }
 }

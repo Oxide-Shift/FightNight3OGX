@@ -108,16 +108,16 @@ public final class GameLibrary {
             length=Files.size(archive);
             facts.put("selected_bytes",length);facts.put("selected_sha1",DiscFacts.hex(sha1.digest()));
             try(ZipFile zip=new ZipFile(archive.toFile())){
-                ZipEntry disc=null;
+                ZipEntry disc=null;java.util.List<String> others=new java.util.ArrayList<>();
                 Enumeration<? extends ZipEntry> entries=zip.entries();
                 while(entries.hasMoreElements()){
                     ZipEntry entry=entries.nextElement();
                     String name=entry.getName().toLowerCase(Locale.ROOT);
-                    if(entry.isDirectory() || !(name.endsWith(".iso") || name.endsWith(".xiso")))continue;
+                    if(entry.isDirectory() || !(name.endsWith(".iso") || name.endsWith(".xiso"))){others.add(entry.getName());continue;}
                     if(disc!=null)throw new DiscImport.Failure(DiscImport.Reason.ZIP_CONTENTS,"This ZIP contains multiple disc images. Extract it and select one complete Xbox ISO.");
                     disc=entry;
                 }
-                if(disc==null)throw new DiscImport.Failure(DiscImport.Reason.ZIP_CONTENTS,"This ZIP contains no Xbox ISO. Choose an archive containing one .iso or .xiso file.");
+                if(disc==null)throw new DiscImport.Failure(DiscImport.Reason.ZIP_CONTENTS,DiscImport.noDisc(others));
                 CRC32 checksum=new CRC32();
                 try(InputStream member=zip.getInputStream(disc)){
                     copyImage(member,disc.getSize(),image,"Unpacking Xbox ISO",status,checksum,sha1);

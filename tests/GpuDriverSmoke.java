@@ -33,7 +33,7 @@ public final class GpuDriverSmoke {
         throw new AssertionError("Accepted: "+part);
     }
     public static void main(String[] args)throws Exception{
-        File base=Files.createTempDirectory("gpu-driver").toFile();
+        File root=Files.createTempDirectory("gpu-driver").toFile(),base=new File(root,"app");base.mkdir();
         try{
             check(GpuDriver.installed(base)==null,"Nothing installed");
             String meta="{\"schemaVersion\":1,\"name\":\"Turnip \\\"Test\\\"\\u0007\",\"driverVersion\":\"Vulkan 1.4.335\",\"minApi\":28,\"libraryName\":\"vulkan.ad07xx.so\"}";
@@ -56,7 +56,7 @@ public final class GpuDriverSmoke {
             check(second.folder.list().length==2 && !new File(base.getParentFile(),"x").exists(),"Old driver replaced inside its own folder");
             GpuDriver.remove(base);
             check(GpuDriver.installed(base)==null && !second.folder.exists(),"Removed");
-        }finally{GpuDriver.remove(base);Files.deleteIfExists(base.toPath());}
+        }finally{GpuDriver.remove(base);Files.deleteIfExists(base.toPath());Files.deleteIfExists(root.toPath());}
         System.out.println("Custom GPU driver import, five rejections, replacement and removal passed.");
     }
 }

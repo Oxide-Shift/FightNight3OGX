@@ -66,19 +66,24 @@ In your career, the scouting report shows the purse, any bonus objective and a t
 
 <p align="center"><img src="docs/screenshots/menus-top-81.jpg" width="860" alt="Achievements and Music menus on the upper screen. Achievements: category tabs with progress meters, an overall 35 percent ring, and award cards with gold rims for earned ones. Music: On during fights switched on, FN3 Expanded off, and EA Trax Open. Rendered on a PC from the app's own screens."></p>
 
-## What's new in Alpha 84.7
+## What's new in Alpha 84.8
+
+- **We have a Discord.** Get help, show off your knockouts and share ideas at [oxideshift.com/discord](https://oxideshift.com/discord). Fight Setup invites you once and keeps a **Join our Discord** link at the bottom.
+- **Full surnames in Play Now.** The tale of the tape and fight poster now read "JONES JR" and "DE LA HOYA" instead of "JR" and "HOYA".
+- **A clearer message for the wrong file.** If you pick the app's own APK or the project's source ZIP as the disc, Fight Setup now says so.
+- **Driver list.** Mesa Turnip 26.3.1 is no longer offered: its author has withdrawn that file.
+- **Updating:** install over Alpha 84.7. No **Prepare game** if you already did it for 84.7; the game stays as it is.
+
+## Alpha 84.7
 
 - **Choose your own GPU driver (Adreno devices).** Fight Setup → **Advanced graphics** → **GPU driver** can now use a driver other than the one your device came with. Tap **Download a driver** for a list of 32 community Turnip builds, with the ones made for your Adreno chip first, or add your own with **Choose driver ZIP**. Each download comes from its author's own GitHub release and is checked before use.
 - **It's optional.** If the game already runs well, keep the device driver: a custom one may be no faster. It's there for devices whose own driver has problems. If a custom driver can't start the game, the device's driver takes over and Fight Setup tells you why. Devices with Mali, Xclipse or other GPUs can't use these drivers and won't see the setting.
 - **Updating:** install over Alpha 84.6, then tap **Prepare game** once. It takes seconds; the game itself isn't rebuilt.
 
-## Alpha 84.6
-
-- **New project server.** Crash reports, problem reports and the anonymous player count now go to the project's new server at `fn3.oxideshift.com`, with the old server as a fallback while it still runs. Nothing else changes: reports still go only when you choose **Send**, and the player count is still off with one switch in Fight Setup → **Privacy**. Please update: Alpha 84.5 and older will stop sending reports once the old server is switched off (the game and updates keep working).
-- **Updating:** install over Alpha 84.5. No **Prepare game**; the game stays as it is.
-
 <details>
 <summary>Earlier releases</summary>
+
+**Alpha 84.6:** reports and the anonymous player count go to the project's new server. Alpha 84.5 and older will stop sending reports once the old server is switched off.
 
 **Alpha 84.5:** an optional short note with Report a problem; more useful game log lines in reports; a one-time request to rate the port on Recompa.
 
@@ -169,7 +174,7 @@ Fight Setup can restore a renamed dashboard title, edited disc-access or region 
 
 <p align="center"><img src="docs/screenshots/thor-controls.jpg" width="760" alt="Configuration 3 in the Thor loading guide. The face buttons throw hooks and straights, the right stick uses Total Punch Control, and R2 blocks."></p>
 
-**Picture settings.** 30, 45 or 60 FPS targets, VSync, widescreen or original 4:3, resolution up to 1080p, and Low/Medium/High quality (sharpening, filtering, MSAA). **Advanced graphics** adds edge smoothing, an FPS counter and experimental Pipelined frames (smoother averages, one frame of extra delay, can make commentary choppy; off by default). On Adreno devices it can also use another GPU driver: under GPU driver, download one of 32 community Turnip builds, or choose your own AdrenoTools-style driver ZIP. If that driver can't start the game, the device's own driver takes over. No driver is included: each download comes from its author's own GitHub release and is checked before use. The builds are by [StevenMXZ](https://github.com/StevenMXZ/Adreno-Tools-Drivers), [K11MCH1](https://github.com/K11MCH1/AdrenoToolsDrivers), [MrPurple666](https://github.com/MrPurple666/purple-turnip), [The412Banner](https://github.com/The412Banner/Banners-Turnip), [whitebelyash](https://github.com/whitebelyash/AdrenoToolsDrivers), [Weab-chan](https://github.com/Weab-chan/freedreno_turnip-CI) and [v3kt0r-87](https://github.com/v3kt0r-87/Mesa-Turnip-Builder), from the [Mesa](https://mesa3d.org) project's Turnip driver. 60 FPS is the ceiling because the game's round timer counts frames: doubling the rate made a three-minute round last 90 seconds.
+**Picture settings.** 30, 45 or 60 FPS targets, VSync, widescreen or original 4:3, resolution up to 1080p, and Low/Medium/High quality (sharpening, filtering, MSAA). **Advanced graphics** adds edge smoothing, an FPS counter and experimental Pipelined frames (smoother averages, one frame of extra delay, can make commentary choppy; off by default). On Adreno devices it can also use another GPU driver: under GPU driver, download one of 31 community Turnip builds, or choose your own AdrenoTools-style driver ZIP. If that driver can't start the game, the device's own driver takes over. No driver is included: each download comes from its author's own GitHub release and is checked before use. The builds are by [StevenMXZ](https://github.com/StevenMXZ/Adreno-Tools-Drivers), [K11MCH1](https://github.com/K11MCH1/AdrenoToolsDrivers), [MrPurple666](https://github.com/MrPurple666/purple-turnip), [The412Banner](https://github.com/The412Banner/Banners-Turnip), [whitebelyash](https://github.com/whitebelyash/AdrenoToolsDrivers) and [Weab-chan](https://github.com/Weab-chan/freedreno_turnip-CI), from the [Mesa](https://mesa3d.org) project's Turnip driver. 60 FPS is the ceiling because the game's round timer counts frames: doubling the rate made a three-minute round last 90 seconds.
 
 **Saves.** Export your Fight Night save from hakuX as a ZIP and import it under **Save & sound → Import Xbox save**; **Export save** writes a ZIP hakuX can read. Backups are timestamped per Xbox profile in your chosen folder, and selecting the same folder on a fresh install restores your newest career.
 

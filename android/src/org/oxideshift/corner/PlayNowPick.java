@@ -35,6 +35,22 @@ final class PlayNowPick {
             return pick;
         }catch(NumberFormatException e){return null;}
     }
+    private static final java.util.List<String> SUFFIXES=java.util.Arrays.asList("JR","JR.","SR","SR.","II","III","IV"),
+            PARTICLES=java.util.Arrays.asList("DE","LA","DEL","DI","DA","DOS","VAN","VON","DER");
+    /** Where the surname starts in a full name: it keeps a trailing Jr or III and leading words such as De La, so
+     *  Roy Jones Jr is billed as JONES JR and Oscar De La Hoya as DE LA HOYA. 0 when the name is all surname. */
+    static int surnameAt(String name){
+        String upper=name.toUpperCase(java.util.Locale.ROOT);
+        int at=upper.lastIndexOf(' ')+1;
+        while(at>0 && SUFFIXES.contains(upper.substring(at).trim()))at=upper.lastIndexOf(' ',at-2)+1;
+        while(at>0){
+            int before=upper.lastIndexOf(' ',at-2)+1;
+            // The first word is always the first name, even when it looks like a prefix.
+            if(before==0 || !PARTICLES.contains(upper.substring(before,at-1)))break;
+            at=before;
+        }
+        return at;
+    }
     boolean has(int side){return cells[side]!=null && name[side]!=null;}
     /** A roster cell, or -1 when the row is short or missing. */
     int cell(int side,int column){int[] row=cells[side];return row==null || column<0 || column>=row.length?-1:row[column];}

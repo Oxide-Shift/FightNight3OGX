@@ -254,6 +254,11 @@ final class Lang {
         fr("Enjoying Fight Night Round 3 OGX?","Vous aimez Fight Night Round 3 OGX ?");
         fr("Rate it on Recompa: give it stars and say how it runs on your device (Perfect, Playable with issues or Doesn't work). It takes a few seconds and opens in your browser.",
            "Notez-le sur Recompa : donnez-lui des étoiles et dites comment il tourne sur votre appareil (Perfect, Playable with issues ou Doesn't work). Cela prend quelques secondes et s'ouvre dans votre navigateur.");
+        fr("Come talk in our corner","Venez discuter dans notre coin");fr("Join the Discord","Rejoindre le Discord");fr("Join our Discord","Rejoindre notre Discord");
+        fr(DiscordNotice.TEXT,"Nous avons maintenant un Discord, et il est tout neuf, alors passez dire bonjour. Trouvez de l'aide, montrez vos K.-O., "
+                +"dites-nous sur quoi vous jouez et proposez la suite.\n\nLe lien reste en bas de la préparation du combat.");
+        fr(DiscImport.OWN_APP,"C'est une application Android (peut-être ce jeu lui-même), pas le disque. Choisissez votre propre ISO de l'édition Xbox originale.");
+        fr(DiscImport.OWN_SOURCE,"C'est le code source du projet, pas le disque. Choisissez votre propre ISO de l'édition Xbox originale.");
         fr("Rate it on Recompa","Noter sur Recompa");fr("Not now","Plus tard");fr("Don't ask again","Ne plus demander");
         fr("Send these details about your last game to the FightNight3OGX project server?",
            "Envoyer ces détails sur votre dernière partie au serveur du projet FightNight3OGX ?");
