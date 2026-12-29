@@ -162,6 +162,8 @@ def main():
                         name=kind+"-"+part+".dxt3"
                         shutil.copyfile(app / "assets" / name,assets / name)
                 shutil.copyfile(app / "assets/corner.html", assets / "corner.html")
+                (assets / "brand").mkdir()
+                for name in ("hero.png","logo.png","icon.png"): shutil.copyfile(app / "assets/brand" / name,assets / "brand" / name)
             run(sdk / "aapt2.exe", "compile", "--dir", res, "-o", resources)
             link.extend(["-A", assets, resources])
         run(*link)

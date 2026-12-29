@@ -14,6 +14,8 @@ def audit(apk):
                 "assets/achievement-badges.webp", "assets/crash-inbox.pem", "assets/corner.html", "assets/ring-focus-loop.ogg", "assets/BoxingBell.txt",
                 "assets/disc-kit.zip", "assets/disc-kit.id"}
     required.update("assets/expanded/"+title+".mp3" for title in EXPANDED)
+    # Our own artwork for other launchers (tools/brand_art.py).
+    required.update("assets/brand/"+name for name in ("hero.png","logo.png","icon.png"))
     # Original controls art (tools/thor_guide_art.py): a loading backdrop and a corner icon per device.
     required.update("assets/"+kind+"-"+part+".dxt3" for kind in ("thor","duo","rp6","odin","phone","tablet") for part in ("guide","selector"))
     required.update({"res/drawable-nodpi-v4/corner_glove.png","res/mipmap-xxxhdpi-v4/fight_night.png","res/mipmap-anydpi-v26/fight_night.xml"})

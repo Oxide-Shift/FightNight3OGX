@@ -257,6 +257,10 @@ final class Lang {
         fr("Come talk in our corner","Venez discuter dans notre coin");fr("Join the Discord","Rejoindre le Discord");fr("Join our Discord","Rejoindre notre Discord");
         fr(DiscordNotice.TEXT,"Nous avons maintenant un Discord, et il est tout neuf, alors passez dire bonjour. Trouvez de l'aide, montrez vos K.-O., "
                 +"dites-nous sur quoi vous jouez et proposez la suite.\n\nLe lien reste en bas de la préparation du combat.");
+        fr(BrandArt.TITLE,"Illustrations pour d'autres lanceurs");
+        fr(BrandArt.SAVED,"L'arrière-plan (hero.png), le logo (logo.png) et l'icône (icon.png) sont dans Pictures / FightNight3OGX. "
+                +"Choisissez-les dans votre lanceur ou ouvrez-les depuis la galerie.");
+        fr(BrandArt.FAILED,"Les images n'ont pas pu être enregistrées. Vérifiez l'espace libre, puis réessayez.");
         fr(DiscordNotice.NO_BROWSER,"Cet appareil n'a pas de navigateur pour ouvrir le lien. Sur votre téléphone ou votre ordinateur, allez à :");
         fr(DiscImport.OWN_APP,"C'est une application Android (peut-être ce jeu lui-même), pas le disque. Choisissez votre propre ISO de l'édition Xbox originale.");
         fr(DiscImport.OWN_SOURCE,"C'est le code source du projet, pas le disque. Choisissez votre propre ISO de l'édition Xbox originale.");

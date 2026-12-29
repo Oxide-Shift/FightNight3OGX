@@ -8,7 +8,7 @@
 
 The broadcast stays on the top screen. The bottom screen is ringside: the clock, both fighters' health and stamina, every punch landed, where each boxer is getting hurt, the judges' cards, and the cutman's stool between rounds.
 
-**[⬇ Download for Android](https://github.com/Oxide-Shift/FightNight3OGX/releases/latest)** · [Why not just emulate it?](#why-not-just-emulate-it) · [Getting started](#getting-started) · [What's new](#whats-new-in-alpha-847)
+**[⬇ Download for Android](https://github.com/Oxide-Shift/FightNight3OGX/releases/latest)** · [Why not just emulate it?](#why-not-just-emulate-it) · [Getting started](#getting-started) · [What's new](#whats-new-in-alpha-849)
 
 <p align="center"><img src="docs/screenshots/fight-hud.jpg" width="680" alt="Gatti and Ward trading in round one at Aragon with 23 seconds left, captured on an AYN Thor. The lower screen shows a centered 0:23 | R1 timekeeper with round tacks either side, both fighter cards with records, health and stamina, punch counts, and the top of the Damage this bout panel with both boxers in their guard."></p>
 
@@ -70,6 +70,7 @@ In your career, the scouting report shows the purse, any bonus objective and a t
 
 - **A fix for career training that never ends.** After a training session (combo dummy, heavy bag, weights) some players got silence and never saw their results. We found a way for the game's sound to drop out for good, and training waits for the sound. That is fixed, and if the sound is ever lost this way, the game now brings it back by itself. If training still hangs for you, please use **Report a problem**.
 - **Picture shape.** Fight Setup → **Settings** has two buttons, **Widescreen 16:9** and **Original 4:3**. New installs start with the one that fits the screen; your current choice is kept. In 4:3 the menus fill a 4:3 screen, while training and fights keep the bars above and below that the original game draws.
+- **Artwork for your launcher.** Fight Night now has its own logo. A background, logo and icon are saved to **Pictures / FightNight3OGX** the first time you open the app, for use in launchers like Cocoon or ES-DE. **Save & sound** has a button that saves them again if they are gone. All of it is our own drawing.
 - **Fewer questions.** If you answer **Later** when asked where to back up your career, Fight Setup now waits a week before asking again. You can still choose a folder under **Save & sound**.
 - **Join our Discord** shows the address on devices without a browser.
 - **Updating:** install over Alpha 84.8, then tap **Prepare game** once. It takes seconds; the game itself isn't rebuilt.

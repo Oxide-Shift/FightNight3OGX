@@ -163,7 +163,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             }
         };
         menu.removeDriver=this::removeDriver;
-        menu.openDiscord=()->DiscordNotice.open(this);menu.reportProblem=this::reportProblem;
+        menu.openDiscord=()->DiscordNotice.open(this);menu.showArtwork=()->BrandArt.show(this);menu.reportProblem=this::reportProblem;
         menu.languageChanged=this::refresh;
         menu.watch(engine.progress);
         // Player button map applies at once, also while Fight Setup sits over a live bout.
@@ -173,6 +173,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
         menu.soundtrack.setOnCheckedChangeListener((v,on)->{prefs.edit().putBoolean("music",on).apply();syncMusic();});
         menu.saveFolder.setOnClickListener(v->chooseBackupFolder());
         body.addView(menu);back.setVisibility(View.GONE);
+        BrandArt.firstStart(this);
         root.post(this::immersive);
         if(state!=null && state.getBoolean("game") && engine.frame!=null)showGame();
     }

@@ -36,6 +36,7 @@ final class FightMenu extends LinearLayout {
     final Button card,defaultSave,updates,problem;
     /** Set by the activity: opens the project's Discord page. */
     Runnable openDiscord;
+    Runnable showArtwork;
     /** Set by the activity: a finished game can be reported, and what tapping "Report a problem" does. */
     boolean problemAvailable;
     Runnable reportProblem;
@@ -238,6 +239,7 @@ final class FightMenu extends LinearLayout {
         soundtrack.setChecked(prefs.getBoolean("music",true));details.addView(soundtrack);
         saveFolder=button("Choose save backup folder",()->{},false);details.addView(saveFolder);
         backupStatus=label("Automatic backups · Downloads / Fight Night Round 3",13,MUTED);backupStatus.setPadding(dp(9),dp(2),0,dp(4));details.addView(backupStatus);
+        details.addView(button(BrandArt.TITLE,()->{if(showArtwork!=null)showArtwork.run();},false));
         LinearLayout strength=new LinearLayout(c);details.addView(strength);
         rumble=choice(strength,"Controller rumble",new String[]{"Off","Light","Medium","Full"},
                 "rumbleLevel",prefs.getBoolean("rumble",true)?3:0);
