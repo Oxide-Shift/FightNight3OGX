@@ -20,6 +20,18 @@ public class LaunchRecoveryTest {
         eq(p.sample(b, 110080, 9, 8, true), LaunchRecovery.Action.WAIT);
         eq(p.sample(b, 110100, 10, 9, true), LaunchRecovery.Action.PLAYING);
         eq(p.exited(b, LaunchRecovery.Failure.NATIVE_UNKNOWN), LaunchRecovery.Action.EXPLAIN);
+        // A slow driver: each finished shader restarts the 30 s wait, up to five minutes in all.
+        LaunchRecovery slow = new LaunchRecovery(LaunchRecovery.Mode.VULKAN, false);
+        long s = slow.begin(0);
+        for (long now = 10000; now <= 290000; now += 10000) {
+            slow.working(s, now);
+            eq(slow.sample(s, now + 1, 0, -1, false), LaunchRecovery.Action.WAIT);
+        }
+        eq(slow.sample(s, 319999, 0, -1, false), LaunchRecovery.Action.WAIT);
+        slow.working(s, 319999);
+        eq(slow.sample(s, 320001, 0, -1, false), LaunchRecovery.Action.REQUEST_STOP);
+        slow.working(s, 320002);
+        eq(slow.sample(s, 320003, 0, -1, false), LaunchRecovery.Action.IGNORE);
         for (LaunchRecovery.Failure f : LaunchRecovery.Failure.values()) {
             LaunchRecovery q = new LaunchRecovery(LaunchRecovery.Mode.VULKAN, false);
             LaunchRecovery.Action action = q.exited(q.begin(0), f);

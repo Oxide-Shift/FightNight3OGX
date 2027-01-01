@@ -66,55 +66,15 @@ In your career, the scouting report shows the purse, any bonus objective and a t
 
 <p align="center"><img src="docs/screenshots/menus-top-81.jpg" width="860" alt="Achievements and Music menus on the upper screen. Achievements: category tabs with progress meters, an overall 35 percent ring, and award cards with gold rims for earned ones. Music: On during fights switched on, FN3 Expanded off, and EA Trax Open. Rendered on a PC from the app's own screens."></p>
 
-## What's new in Alpha 84.9
+## What's new in Alpha 84.10
 
-- **A fix for career training that never ends.** After a training session (combo dummy, heavy bag, weights) some players got silence and never saw their results. We found a way for the game's sound to drop out for good, and training waits for the sound. That is fixed, and if the sound is ever lost this way, the game now brings it back by itself. If training still hangs for you, please use **Report a problem**.
-- **Picture shape.** Fight Setup → **Settings** has two buttons, **Widescreen 16:9** and **Original 4:3**. New installs start with the one that fits the screen; your current choice is kept. In 4:3 the menus fill a 4:3 screen, while training and fights keep the bars above and below that the original game draws.
-- **Artwork for your launcher.** Fight Night now has its own logo. A background, logo and icon are saved to **Pictures / FightNight3OGX** the first time you open the app, for use in launchers like Cocoon or ES-DE. **Save & sound** has a button that saves them again if they are gone. All of it is our own drawing.
-- **Fewer questions.** If you answer **Later** when asked where to back up your career, Fight Setup now waits a week before asking again. You can still choose a folder under **Save & sound**.
-- **Join our Discord** shows the address on devices without a browser.
-- **Updating:** install over Alpha 84.8, then tap **Prepare game** once. It takes seconds; the game itself isn't rebuilt.
+- **Crashes in the career and other menus.** A few small pieces of the original game were missing from the prepared game, and the game stopped when it needed one. Players reported two of them; we found twelve more like them and added them all.
+- **Slow phones get more time.** A device that needs more than 30 seconds to prepare its graphics is no longer stopped while it is still working.
+- **Software by itself.** If Vulkan can't start at all on a device, Fight Setup switches to Software (480p) and says so.
+- **After a graphics driver reset,** the next start draws in a simpler way. This is meant for devices with an Adreno 619 that stopped at the main menu. We don't have one, so it isn't tested there.
+- **Updating:** install over Alpha 84.9, then tap **Prepare game** once. The game is rebuilt this time, so it takes about as long as the first time.
 
-## Alpha 84.8
-
-- **We have a Discord.** Get help, show off your knockouts and share ideas at [oxideshift.com/discord](https://oxideshift.com/discord). Fight Setup invites you once and keeps a **Join our Discord** link at the bottom.
-- **Full surnames in Play Now.** The tale of the tape and fight poster now read "JONES JR" and "DE LA HOYA" instead of "JR" and "HOYA".
-- **A clearer message for the wrong file.** If you pick the app's own APK or the project's source ZIP as the disc, Fight Setup now says so.
-- **Driver list.** Mesa Turnip 26.3.1 is no longer offered: its author has withdrawn that file.
-- **Updating:** install over Alpha 84.7. No **Prepare game** if you already did it for 84.7; the game stays as it is.
-
-## Alpha 84.7
-
-- **Choose your own GPU driver (Adreno devices).** Fight Setup → **Advanced graphics** → **GPU driver** can now use a driver other than the one your device came with. Tap **Download a driver** for a list of 32 community Turnip builds, with the ones made for your Adreno chip first, or add your own with **Choose driver ZIP**. Each download comes from its author's own GitHub release and is checked before use.
-- **It's optional.** If the game already runs well, keep the device driver: a custom one may be no faster. It's there for devices whose own driver has problems. If a custom driver can't start the game, the device's driver takes over and Fight Setup tells you why. Devices with Mali, Xclipse or other GPUs can't use these drivers and won't see the setting.
-- **Updating:** install over Alpha 84.6, then tap **Prepare game** once. It takes seconds; the game itself isn't rebuilt.
-
-<details>
-<summary>Earlier releases</summary>
-
-**Alpha 84.6:** reports and the anonymous player count go to the project's new server. Alpha 84.5 and older will stop sending reports once the old server is switched off.
-
-**Alpha 84.5:** an optional short note with Report a problem; more useful game log lines in reports; a one-time request to rate the port on Recompa.
-
-**Alpha 84.4:** game sound that stops for good is restarted; Report a problem after a game that ended without a crash; player count every 5 minutes with device maker and model.
-
-**Alpha 84.3:** a fix for a crash after a fight (the sound engine could remove a sound's fade timers twice).
-
-**Alpha 84.2:** a new Fight Setup with real install and prepare progress; launcher animations (Off, 30, 60 or Full); Français for Fight Setup, and for the game's text with a European disc (experimental); a turn-your-device card for tall windows; one look for every dialog; language and low-memory context in reports.
-
-**Alpha 84.1:** a fix for a crash during fights, most often when a boxer is staggered (the controller driver's background work now takes turns with the game, as on the Xbox).
-
-**Alpha 84:** Vulkan 1.1 and 1.2 phones use a compatibility path; automatic Software fallback; European (PAL) discs, experimental; the FPS counter stays up; plain version names and an hourly update offer.
-
-**Alpha 83:** 7z archives import directly; a clearer message for European discs; an anonymous player count (Fight Setup → Privacy).
-
-**Alpha 82:** Fight Record; Play Now lower screens (corner, tale of the tape, fight poster); your device's art in the game; an animation pass across every screen; a heavy-bag loading screen; a crash guard for a controller-report crash.
-
-**Alpha 81:** button remapping (81.5); damage by region on the lower screen; handheld art on the Options page (81.4); a fix for stutter that built up during fights (81.4); the crowd drawn on the GPU for steadier 60 FPS (81.3); transitions mirrored on both screens; redesigned career, Achievements and Music screens; music keys on the lower screen; faster 60 FPS menus.
-
-**Alpha 80:** lower-screen timekeeper; between-rounds report with corner tips; clearer disc import messages; graphics driver resets return to Fight Setup; experimental Pipelined frames.
-
-</details>
+Every earlier version is in the [changelog](CHANGELOG.md), and [how a version is made](docs/RELEASING.md) explains the steps.
 
 ## Getting started
 
@@ -189,4 +149,4 @@ Fight Setup can restore a renamed dashboard title, edited disc-access or region 
 
 </details>
 
-[Development notes, build instructions and tool credits](docs/DEVELOPMENT.md) · [Achievement bell credit and license](third-party/BoxingBell.txt) · [7z decoder: XZ for Java (0BSD)](third-party/xz-java/NOTICE.md) · [Custom driver loader: libadrenotools (BSD-2-Clause)](third-party/libadrenotools/NOTICE.md)
+[Changelog](CHANGELOG.md) · [Helping out](CONTRIBUTING.md) · [Development notes, build instructions and tool credits](docs/DEVELOPMENT.md) · [Achievement bell credit and license](third-party/BoxingBell.txt) · [7z decoder: XZ for Java (0BSD)](third-party/xz-java/NOTICE.md) · [Custom driver loader: libadrenotools (BSD-2-Clause)](third-party/libadrenotools/NOTICE.md)

@@ -226,6 +226,10 @@ final class Lang {
            "Le rendu choisi n'a pas produit d'image qui avance. Ouvrez Graphismes avancés pour choisir un autre rendu.");
         fr("The graphics driver reset and the game stopped. Your saves are safe. Start the game again; if it repeats, choose another renderer in Advanced graphics.",
            "Le pilote graphique a redémarré et le jeu s'est arrêté. Vos sauvegardes sont intactes. Relancez le jeu ; si cela se reproduit, choisissez un autre rendu dans Graphismes avancés.");
+        fr("The graphics driver reset and the game stopped. Your saves are safe. The next start draws in a simpler way: tap Enter the ring to play.",
+           "Le pilote graphique a redémarré et le jeu s'est arrêté. Vos sauvegardes sont intactes. Le prochain lancement utilisera un affichage plus simple : touchez Monter sur le ring pour jouer.");
+        fr("Vulkan didn't start on this device. Switched to Software (480p): tap Enter the ring to play. To try Vulkan again, restart the device and choose it in Advanced graphics.",
+           "Vulkan n'a pas démarré sur cet appareil. Passage en rendu logiciel (480p) : touchez Monter sur le ring pour jouer. Pour réessayer Vulkan, redémarrez l'appareil et choisissez-le dans Graphismes avancés.");
         fr("Prepared game integrity check failed. Tap Prepare game to rebuild it from your installed disc.",
            "La vérification du jeu préparé a échoué. Touchez Préparer le jeu pour le reconstruire à partir du disque installé.");
         fr("End this game session?","Terminer cette session de jeu ?");

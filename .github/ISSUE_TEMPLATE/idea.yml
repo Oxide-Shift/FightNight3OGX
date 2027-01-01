@@ -1,0 +1,31 @@
+name: An idea
+description: Something you'd like FightNight3OGX to do.
+labels: ["enhancement", "needs a look"]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What would you like to be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you manage today, if at all?
+  - type: dropdown
+    id: where
+    attributes:
+      label: What is it about?
+      multiple: true
+      options:
+        - Fight Setup (the launcher)
+        - Fights
+        - Career and training
+        - The lower screen
+        - Controls
+        - Picture and speed
+        - Something else
+  - type: input
+    id: device
+    attributes:
+      label: Your device, if it matters

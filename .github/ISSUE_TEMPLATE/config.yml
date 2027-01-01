@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Getting started and troubleshooting
+    url: https://github.com/Oxide-Shift/FightNight3OGX#getting-started
+    about: Discs, devices, controls, picture settings and saves.
+  - name: Security problem
+    url: https://github.com/Oxide-Shift/FightNight3OGX/blob/main/SECURITY.md
+    about: Please report these privately, not here.

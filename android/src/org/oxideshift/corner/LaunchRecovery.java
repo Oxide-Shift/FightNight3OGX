@@ -8,7 +8,9 @@ final class LaunchRecovery {
                    NATIVE_UNKNOWN, BAD_MODULE, WRONG_DISC, USER_CANCEL }
     enum Action { IGNORE, WAIT, REQUEST_STOP, RETRY, EXPLAIN, PLAYING }
     private long generation;
-    private long lastObservation, idleMillis;
+    /** Longest wait for a first picture while the driver keeps finishing shaders. */
+    static final long WORKING_LIMIT_MS = 300000;
+    private long lastObservation, idleMillis, waitedMillis;
     private long guestFrame = -1, presentedGuestFrame = -1;
     private boolean active, shown, paused, terminal, recoveryUsed, stopRequested;
     private Mode mode;
@@ -26,18 +28,27 @@ final class LaunchRecovery {
         active = true;
         paused = terminal = shown = stopRequested = false;
         guestFrame = presentedGuestFrame = -1;
-        idleMillis = 0;
+        idleMillis = waitedMillis = 0;
         lastObservation = now;
         return generation;
     }
     private void tick(long now) {
-        if (!paused) idleMillis += Math.max(0, now - lastObservation);
+        if (!paused) {
+            idleMillis += Math.max(0, now - lastObservation);
+            waitedMillis += Math.max(0, now - lastObservation);
+        }
         lastObservation = Math.max(now, lastObservation);
     }
     void pause(long id, long now, boolean value) {
         if (!active || id != generation) return;
         tick(now);
         paused = value;
+    }
+    /** The driver finished a shader: a slow device is still getting there, so the wait for a picture starts over. */
+    void working(long id, long now) {
+        if (!active || id != generation || terminal || stopRequested || shown) return;
+        tick(now);
+        if (waitedMillis < WORKING_LIMIT_MS) idleMillis = 0;
     }
     Action sample(long id, long now, long guest, long presented, boolean gameSurface) {
         if (!active || id != generation || terminal || stopRequested) return Action.IGNORE;

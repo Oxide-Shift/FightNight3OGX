@@ -136,6 +136,9 @@ def main():
             for patch in ("fight-device-probe.patch", "fight-ordinary-descriptors.patch"):
                 subprocess.run(["git", "apply", "--no-index", "--whitespace=nowarn", "-"], cwd=patched, check=True,
                                input=(patches / patch).read_bytes().replace(b"\r\n", b"\n"))
+        # Fight Setup turns the short depth-only shaders off after a graphics driver reset (FNR3_PLAIN_DEPTH).
+        subprocess.run(["git", "apply", "--no-index", "--whitespace=nowarn", "-"], cwd=patched, check=True,
+                       input=(patches / "fight-plain-depth.patch").read_bytes().replace(b"\r\n", b"\n"))
         # PAL frames are 576 lines: squeezed into the 480-line target (no effect while fight_gpu leaves it at 0).
         subprocess.run(["git", "apply", "--no-index", "--whitespace=nowarn", "-"], cwd=patched, check=True,
                        input=(patches / "fight-pal-lines.patch").read_bytes().replace(b"\r\n", b"\n"))

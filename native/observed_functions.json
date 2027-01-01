@@ -34,5 +34,19 @@
   {"start": "0x001DEA60", "reason": "The guest passes this callback to its script binding constructor at 0x1E3815."},
   {"start": "0x001E7720", "reason": "The guest passes this callback to its script binding constructor at 0x1E78FA."},
   {"start": "0x00027330", "observed": true, "reason": "When Gatti went down, the retail game called this recovery-state handler at vtable slot 0x0047DE6C."},
-  {"start": "0x000E6970", "reason": "The career bout setup registers this function at 0x000E8264 after the player signs a fight contract.", "observed": true}
+  {"start": "0x000E6970", "reason": "The career bout setup registers this function at 0x000E8264 after the player signs a fight contract.", "observed": true},
+  {"start": "0x0019E740", "reason": "Front-end vtable slot 4AC104h. Two player reports stopped here (exit 40) in one career.", "observed": true},
+  {"start": "0x00411368", "reason": "The guest passes this callback at 411D9Ah. Two player reports stopped here (exit 40).", "observed": true},
+  {"start": "0x0022ED17", "reason": "Destructor passed at 2327D4h, 244460h and 25680Ah."},
+  {"start": "0x0024C2F1", "reason": "The guest passes this callback at 24E585h."},
+  {"start": "0x0024C632", "reason": "The guest passes this callback at 24E6B0h."},
+  {"start": "0x002544D4", "reason": "The guest passes this callback at 2548D6h."},
+  {"start": "0x002555CF", "reason": "The guest passes this callback at 255EDFh."},
+  {"start": "0x002C17EB", "reason": "The guest passes this callback at 2C1817h."},
+  {"start": "0x002C4F5F", "reason": "The guest passes this callback at 2BD90Eh."},
+  {"start": "0x002EF4F6", "reason": "The guest passes this callback at 1A9AE0h and 30DE5Ch."},
+  {"start": "0x002F3501", "reason": "The guest passes this callback at 2F4C81h."},
+  {"start": "0x002F5A09", "reason": "The guest passes this callback at 2F5D30h."},
+  {"start": "0x003010A7", "reason": "The guest passes this callback at 2EF9DFh and 2EF9F1h."},
+  {"start": "0x00302F29", "reason": "The guest passes this callback at 303007h."}
 ]

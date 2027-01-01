@@ -32,7 +32,14 @@ public final class GraphicsStartupSmoke {
                 System.err.println(args[0].equals("driver-refused")?"FNR3/1 GPU_DRIVER device open":"FNR3/1 GPU_DRIVER custom");
                 System.err.println("FNR3/1 GPU_DEVICE_LOST");
                 System.exit(75);
+            }else if(args[0].equals("plain-depth")){
+                check("1".equals(System.getenv("FNR3_PLAIN_DEPTH")),"Plain depth asked for");
+            }else if(args[0].equals("slow-shaders")){
+                System.out.println("FNR3/1 FRONT 1");System.out.flush();
+                // The test owns the clock, so these stand for shaders that take many seconds each.
+                for(int i=0;i<300;i++){System.err.println("[VKR] pipeline: 9000.0 ms (blend 0)");System.err.flush();Thread.sleep(50);}
             }else if(args[0].equals("device-lost")){
+                check(System.getenv("FNR3_PLAIN_DEPTH")==null,"Plain depth only when asked for");
                 System.err.println("FNR3/1 GPU_DEVICE_LOST");
                 System.exit(75);
             }else{
@@ -43,15 +50,17 @@ public final class GraphicsStartupSmoke {
             return;
         }
         CornerSession failed=session("allocation",false,false);failed.run();
-        check(failed.retryGraphics(),"Reaped Vulkan initialization failure");
+        check(failed.retryGraphics() && !failed.vulkanNeverStarted(),"Reaped Vulkan initialization failure");
         CornerSession general=session("allocation",true,false);general.run();
-        check(!general.retryGraphics(),"Conservative child exhausted retry");
+        check(!general.retryGraphics() && general.vulkanNeverStarted(),"Conservative child exhausted retry, Software next");
+        CornerSession plain=session("plain-depth",false,false);plain.setPlainDepth(true);plain.run();
+        check(!plain.deviceLost(),"Plain depth reaches the child");
         CornerSession unsupported=session("no-adapter",false,false);unsupported.run();
         check(unsupported.unsupportedGraphics() && !unsupported.retryGraphics(),"Explicit software choice");
         CornerSession unknown=session("unclassified",false,false);unknown.run();
-        check(!unknown.retryGraphics() && !unknown.deviceLost(),"Unclassified exit");
+        check(!unknown.retryGraphics() && !unknown.deviceLost() && !unknown.vulkanNeverStarted(),"Unclassified exit");
         CornerSession lost=session("device-lost",false,false);lost.run();
-        check(lost.deviceLost() && lost.retryGraphics() && !lost.unsupportedGraphics(),"Device lost before first frame retries once");
+        check(lost.deviceLost() && lost.retryGraphics() && !lost.unsupportedGraphics() && !lost.vulkanNeverStarted(),"Device lost before first frame retries once");
         CornerSession lostGeneral=session("device-lost",true,false);lostGeneral.run();
         check(lostGeneral.deviceLost() && !lostGeneral.retryGraphics(),"Device lost on general shaders does not loop");
         for(String scenario:new String[]{"driver-crash","driver-lost","driver-refused"}){
@@ -76,6 +85,17 @@ public final class GraphicsStartupSmoke {
         String log=(String)d.get("log_tail");
         check(log!=null && log.contains("[Fight Night] renderer Vulkan") && log.contains("open <app> ok") && !log.contains("/data/"),"scrubbed tail "+log);
         check(Integer.valueOf(3).equals(d.get("log_lines")),"tail line count "+d.get("log_lines"));
+        clock.set(0);
+        CornerSession slow=session("slow-shaders",false,false);
+        Thread slowRun=new Thread(slow::run);slowRun.start();
+        long ready=System.nanoTime()+5_000_000_000L;
+        while(!slow.atRoot() && System.nanoTime()<ready)Thread.sleep(10);
+        for(int i=0;i<5;i++){
+            clock.addAndGet(20000);Thread.sleep(400);
+            slow.observeStartup(0,-1,false);
+            check(!slow.startupTimedOut() && slow.active(),"A device still finishing shaders is not stopped");
+        }
+        slow.stop();slowRun.join(5000);check(!slowRun.isAlive(),"Slow child reaped");
         for(boolean drawn:new boolean[]{false,true}){
             clock.set(0);
             CornerSession game=session("wait",false,false);
@@ -102,6 +122,6 @@ public final class GraphicsStartupSmoke {
         policy.superviseGraphics(false);
         policy.setVideo(1080,2,true);
         if(policy.useSharedFrames())throw new AssertionError("Software renderer opened GPU transport");
-        System.out.println("Eleven fresh child processes exercised Vulkan recovery, custom drivers, device loss, sleep, missing presentation and stable play.");
+        System.out.println("Thirteen fresh child processes exercised Vulkan recovery, slow shaders, custom drivers, device loss, sleep, missing presentation and stable play.");
     }
 }

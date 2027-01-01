@@ -605,6 +605,7 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             }
             next.superviseGraphics(recoverGraphics || menu.renderer.getSelectedItemPosition()==2);
             next.requestSharedFrames(menu.renderer.getSelectedItemPosition()==3);
+            next.setPlainDepth(prefs.getBoolean("plainDepth",false));
             GpuDriver driver=menu.customDriver()?GpuDriver.installed(base):null;
             if(driver!=null)next.useDriver(driver,new File(getApplicationInfo().nativeLibraryDir));
             next.requestPipelinedFrames(prefs.getBoolean("pipelinedFrames",false));
@@ -1075,6 +1076,9 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
             data.put("output",screen.output());
             if(!live && "Closed".equals(data.get("link")) && session.finishedBackup && awake){
                 setup();
+                // A driver reset: from now on the depth-only passes use the full shader. Kept, as the reset would come back.
+                boolean simpler=session.deviceLost() && !prefs.getBoolean("plainDepth",false);
+                if(simpler)prefs.edit().putBoolean("plainDepth",true).apply();
                 if(session.moduleRejected){
                     engine.note="Prepared game integrity check failed. Tap Prepare game to rebuild it from your installed disc.";
                 }else if(session.customDriverFailed()){
@@ -1097,6 +1101,12 @@ public class CornerActivity extends Activity implements DisplayManager.DisplayLi
                     menu.renderer.setSelection(VulkanSupport.RENDERER_SOFTWARE);
                     prefs.edit().putInt("renderer",VulkanSupport.RENDERER_SOFTWARE).apply();
                     engine.note="This device's graphics driver can't run the Vulkan renderer (it needs Vulkan 1.3). Switched to Software (480p): tap Enter the ring to play.";
+                }else if(session.vulkanNeverStarted()){
+                    menu.renderer.setSelection(VulkanSupport.RENDERER_SOFTWARE);
+                    prefs.edit().putInt("renderer",VulkanSupport.RENDERER_SOFTWARE).apply();
+                    engine.note="Vulkan didn't start on this device. Switched to Software (480p): tap Enter the ring to play. To try Vulkan again, restart the device and choose it in Advanced graphics.";
+                }else if(simpler){
+                    engine.note="The graphics driver reset and the game stopped. Your saves are safe. The next start draws in a simpler way: tap Enter the ring to play.";
                 }else if(session.customDriverLost()){
                     engine.note="The custom GPU driver reset and the game stopped. Your saves are safe. If it repeats, choose the device driver in Advanced graphics.";
                 }else if(session.deviceLost()){

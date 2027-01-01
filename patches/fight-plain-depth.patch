@@ -1,0 +1,14 @@
+--- a/vkr.c
++++ b/vkr.c
+@@ -617,4 +617,9 @@
+                                       fight_fragment_programs[i].bytes);
+-    c->fight_depth[0] = shader(c, fight_depth_spv, fight_depth_spv_len);
+-    c->fight_depth[1] = shader(c, fight_depth_w_spv, fight_depth_w_spv_len);
++    /* FNR3_PLAIN_DEPTH: depth-only draws keep the full fragment shader. Same picture; for drivers that reset on the
++     * short ones. */
++    if (getenv("FNR3_PLAIN_DEPTH")) fprintf(stderr, "[VKR] plain depth on\n");
++    else {
++        c->fight_depth[0] = shader(c, fight_depth_spv, fight_depth_spv_len);
++        c->fight_depth[1] = shader(c, fight_depth_w_spv, fight_depth_w_spv_len);
++    }
+     c->vs_vsh = shader(c, xbox_vsh_vert_spv, xbox_vsh_vert_spv_len);

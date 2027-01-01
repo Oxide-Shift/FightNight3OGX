@@ -53,6 +53,14 @@ public final class CornerSession {
     }
     /** The renderer reported VK_ERROR_DEVICE_LOST and exited 75: a GPU driver reset, not a guest fault. */
     synchronized boolean deviceLost(){return gpuDeviceLost && childExit==75;}
+    /** Vulkan never started, without the renderer naming a reason, and the retry with general shaders is used up. */
+    synchronized boolean vulkanNeverStarted(){
+        return gpuInitFailed && childExit==74 && reaped && terminal && !cancelled && !software && !bootDrawn &&
+                lastFrame==null && !retryGraphics();
+    }
+    /** After a driver reset: draw depth-only passes with the full shader (patches/fight-plain-depth.patch). */
+    private boolean plainDepth;
+    void setPlainDepth(boolean value){plainDepth=value;}
     synchronized boolean startupTimedOut(){return noStartupFrame;}
     synchronized boolean unsupportedGraphics() { return noAdapter && gpuInitFailed && childExit==74; }
     /** The player's own GPU driver (native/fight_driver.c). In use from the moment the runtime starts opening it. */
@@ -558,6 +566,8 @@ public final class CornerSession {
         // Heartbeat replies (about one a second) filled half the 40-line report tail and pushed out the lines that
         // explain a problem (84.4 reports, 2026-12-05); they carry nothing a report needs.
         if(!line.startsWith("FNR3/1 PONG"))tail.add(line);
+        if(plainDepth && line.equals("FNR3/1 GPU_DEVICE_LOST"))tail.add("[VKR] plain depth was on");
+        if(boot!=null && !bootDrawn && line.startsWith("[VKR] pipeline: "))boot.working(bootGeneration,uptime.getAsLong());
         if(line.startsWith("[VKR] device: ")){
             Matcher g=GPU_LINE.matcher(line);
             if(g.matches()){gpuName=g.group(1);gpuDriver=g.group(2);gpuVendor=g.group(3)==null?null:g.group(3).toLowerCase(Locale.ROOT);}
@@ -998,6 +1008,7 @@ public final class CornerSession {
             if(supervised)builder.environment().put("FNR3_SUPERVISED_BOOT","1");
             if(useSharedFrames())builder.environment().put("FNR3_SHARED_FRAMES","1");
             builder.environment().put("FNR3_SYNC_READBACK",pipelinedFrames?"0":"1");   /* opt-in, default synchronous */
+            if(plainDepth)builder.environment().put("FNR3_PLAIN_DEPTH","1");
             if(generalShaders){
                 builder.environment().put("FNR3_GENERAL_SHADERS","1");
                 builder.environment().put("FNR3_LEGACY_SCANOUT","1");
